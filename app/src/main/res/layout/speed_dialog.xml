@@ -49,7 +49,7 @@
             android:thumbTint="?attr/white"
             android:value="1.0"
             android:valueFrom="0.1"
-            android:valueTo="2.0"
+            android:valueTo="3.5"
             app:labelStyle="@style/BlackLabel"
             app:thumbColor="?attr/white"
             app:tickVisible="false"
@@ -137,8 +137,55 @@
             android:nextFocusLeft="@id/speed_150"
             android:nextFocusRight="@id/speed_25"
             android:nextFocusUp="@id/speed_plus"
-            android:nextFocusDown="@id/speed_200"
+            android:nextFocusDown="@id/speed_250"
             android:text="2.0x"
+            tools:ignore="HardcodedText" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="14dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/speed_250"
+            style="@style/BlackButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:nextFocusLeft="@id/speed_350"
+            android:nextFocusRight="@id/speed_300"
+            android:nextFocusUp="@id/speed_25"
+            android:nextFocusDown="@id/speed_350"
+            android:text="2.5x"
+            tools:ignore="HardcodedText" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/speed_300"
+            style="@style/BlackButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:nextFocusLeft="@id/speed_250"
+            android:nextFocusRight="@id/speed_350"
+            android:nextFocusUp="@id/speed_200"
+            android:nextFocusDown="@id/speed_300"
+            android:text="3.0x"
+            tools:ignore="HardcodedText" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/speed_350"
+            style="@style/BlackButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:nextFocusLeft="@id/speed_300"
+            android:nextFocusRight="@id/speed_250"
+            android:nextFocusUp="@id/speed_200"
+            android:nextFocusDown="@id/speed_250"
+            android:text="3.5x"
             tools:ignore="HardcodedText" />
     </LinearLayout>
 

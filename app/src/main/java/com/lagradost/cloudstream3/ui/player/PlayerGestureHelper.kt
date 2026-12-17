@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import android.view.animation.AlphaAnimation
 import android.view.animation.Animation
 import android.view.animation.AnimationUtils
+import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
@@ -34,6 +35,7 @@ import com.lagradost.cloudstream3.CommonActivity.screenHeightWithOrientation
 import com.lagradost.cloudstream3.CommonActivity.screenWidthWithOrientation
 import com.lagradost.cloudstream3.CommonActivity.showToast
 import com.kodastream.app.R
+import com.kodastream.app.data.AppPrefs
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.mvvm.safe
 import com.lagradost.cloudstream3.ui.settings.Globals.EMULATOR
@@ -133,12 +135,13 @@ class PlayerGestureHelper(private val playerView: PlayerView) {
     var swipeHorizontalEnabled: Boolean = false
     var extraBrightnessEnabled: Boolean = false
     var speedupEnabled: Boolean = false
+    var speedupSpeed: Float = AppPrefs.PLAYER_HOLD_SPEED_DEFAULT
 
     /** Hold / speed-up */
     val holdHandler = Handler(Looper.getMainLooper())
     var hasTriggeredSpeedUp = false
     val holdRunnable = Runnable {
-        playerView.player.setPlaybackSpeed(2.0f)
+        playerView.player.setPlaybackSpeed(speedupSpeed)
         showOrHideSpeedUp(true)
         playerView.callbacks?.onHoldSpeedUp(true)
         hasTriggeredSpeedUp = true
@@ -225,6 +228,7 @@ class PlayerGestureHelper(private val playerView: PlayerView) {
             swipeHorizontalEnabled = sm.getBoolean(context.getString(R.string.swipe_enabled_key), true)
             extraBrightnessEnabled = sm.getBoolean(context.getString(R.string.extra_brightness_key), false)
             speedupEnabled = sm.getBoolean(context.getString(R.string.speedup_key), true)
+            speedupSpeed = AppPrefs.playerHoldSpeed(context)
             doubleTapEnabled = sm.getBoolean(context.getString(R.string.double_tap_enabled_key), false)
             doubleTapPauseEnabled = sm.getBoolean(context.getString(R.string.double_tap_pause_enabled_key), false)
             fastForwardTime = sm.getInt(context.getString(R.string.double_tap_seek_time_key), 10).toLong() * 1000L
@@ -293,6 +297,7 @@ class PlayerGestureHelper(private val playerView: PlayerView) {
 
     fun showOrHideSpeedUp(show: Boolean) {
         playerView.playerSpeedupButton?.let { btn ->
+            if (show) (btn as? TextView)?.text = formatSpeedValue(speedupSpeed)
             btn.clearAnimation()
             btn.alpha = if (show) 0f else 1f
             btn.isVisible = show

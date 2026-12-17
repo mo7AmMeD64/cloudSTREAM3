@@ -88,6 +88,7 @@ internal fun PlayerSettingsPage(onBack: () -> Unit) {
 
     var keepScreenOn by remember { mutableStateOf(AppPrefs.keepScreenOn(context)) }
     var holdToSpeedUp by remember { mutableStateOf(AppPrefs.holdToSpeedUp(context)) }
+    var holdSpeed by remember { mutableStateOf(AppPrefs.playerHoldSpeed(context)) }
     var autoplayNext by remember { mutableStateOf(prefs.getBoolean(autoplayNextKey, true)) }
     var autoRotate by remember { mutableStateOf(prefs.getBoolean(autoRotateKey, true)) }
     var pipEnabled by remember { mutableStateOf(prefs.getBoolean(pipEnabledKey, true)) }
@@ -142,7 +143,7 @@ internal fun PlayerSettingsPage(onBack: () -> Unit) {
         onBack = onBack,
     ) {
         item(key = "playback") {
-            val count = 5
+            val count = 6
             SettingsGroup(stringResource(R.string.settings_playback)) {
                 SwitchRow(
                     index = 0,
@@ -168,8 +169,24 @@ internal fun PlayerSettingsPage(onBack: () -> Unit) {
                         holdToSpeedUp = value
                     },
                 )
-                SwitchRow(
+                ChoiceRow(
                     index = 2,
+                    count = count,
+                    icon = Icons.Rounded.FastForward,
+                    title = stringResource(R.string.settings_player_hold_speed),
+                    supporting = stringResource(R.string.settings_player_hold_speed_summary),
+                    options = AppPrefs.PLAYER_HOLD_SPEED_OPTIONS,
+                    selected = holdSpeed,
+                    label = { speed ->
+                        if (speed % 1f == 0f) "${speed.toInt()}x" else "${speed}x"
+                    },
+                    onSelect = { speed ->
+                        AppPrefs.setPlayerHoldSpeed(context, speed)
+                        holdSpeed = speed
+                    },
+                )
+                SwitchRow(
+                    index = 3,
                     count = count,
                     icon = Icons.Rounded.SkipNext,
                     title = stringResource(R.string.player_autoplay_next),
@@ -181,7 +198,7 @@ internal fun PlayerSettingsPage(onBack: () -> Unit) {
                     },
                 )
                 SwitchRow(
-                    index = 3,
+                    index = 4,
                     count = count,
                     icon = Icons.Rounded.ScreenRotation,
                     title = stringResource(R.string.player_auto_rotate),
@@ -193,7 +210,7 @@ internal fun PlayerSettingsPage(onBack: () -> Unit) {
                     },
                 )
                 SwitchRow(
-                    index = 4,
+                    index = 5,
                     count = count,
                     icon = Icons.Rounded.PictureInPicture,
                     title = stringResource(R.string.player_pip),

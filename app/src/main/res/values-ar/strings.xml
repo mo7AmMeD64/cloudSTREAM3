@@ -394,7 +394,9 @@
     <string name="settings_keep_screen_on">إبقاء الشاشة قيد التشغيل</string>
     <string name="settings_keep_screen_on_summary">يمنع انطفاء الشاشة أثناء المشاهدة</string>
     <string name="settings_hold_speedup">اضغط مطولًا للسرعة</string>
-    <string name="settings_hold_speedup_summary">اضغط مطولًا على الفيديو للتشغيل بسرعة 2x، واتركه للعودة.</string>
+    <string name="settings_hold_speedup_summary">اضغط مطولًا على الفيديو للتشغيل بالسرعة المختارة، واتركه للعودة.</string>
+    <string name="settings_player_hold_speed">سرعة الضغط المطوّل</string>
+    <string name="settings_player_hold_speed_summary">سرعة التشغيل المستخدمة أثناء الضغط المطوّل على الفيديو.</string>
     <string name="downloads_episodes_count">%d حلقة</string>
     <string name="downloads_delete_title">حذف العنوان</string>
     <string name="downloads_delete_title_confirm">حذف هذا العنوان وكل حلقاته المنزّلة؟</string>
@@ -1005,6 +1007,7 @@
     <string name="settings_player_double_tap_pause_summary">اضغط مرتين على وسط الفيديو للإيقاف المؤقت أو المتابعة.</string>
     <string name="settings_player_seek_duration">مدة التقديم والتراجع</string>
     <string name="player_seek_seconds">%1$d ث</string>
+    <string name="player_speed_text_format" formatted="true">السرعة (%1$s)</string>
     <string name="settings_player_controls">أزرار التحكم</string>
     <string name="settings_player_show_source">زر المصدر</string>
     <string name="settings_player_show_source_summary">إظهار الزر الذي يبدّل المصدر والروابط.</string>

@@ -56,4 +56,13 @@ class AppPrefsTest {
         assertEquals("notifications_enabled", AppPrefs.KEY_NOTIFICATIONS)
         assertEquals("notifications_prompt_shown", AppPrefs.KEY_NOTIFICATIONS_PROMPT)
     }
+
+    @Test
+    fun holdSpeedAcceptsOnlySupportedMultipliers() {
+        assertEquals(listOf(2f, 2.5f, 3f, 3.5f), AppPrefs.PLAYER_HOLD_SPEED_OPTIONS)
+        assertEquals(2.5f, AppPrefs.sanitizePlayerHoldSpeed(2.5f))
+        assertEquals(3.5f, AppPrefs.sanitizePlayerHoldSpeed(3.5f))
+        assertEquals(2f, AppPrefs.sanitizePlayerHoldSpeed(7f))
+        assertEquals(2f, AppPrefs.sanitizePlayerHoldSpeed(0f))
+    }
 }

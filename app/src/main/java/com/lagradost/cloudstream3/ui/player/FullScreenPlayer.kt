@@ -71,6 +71,16 @@ import com.lagradost.cloudstream3.utils.videoskip.VideoSkipStamp
 import kotlin.math.roundToInt
 
 private const val SUBTITLE_DELAY_BUNDLE_KEY = "subtitle_delay"
+private const val MAX_PLAYBACK_SPEED = 3.5f
+private const val MIN_PLAYBACK_SPEED = 0.1f
+
+/** "1x", "1.25x", "2.5x" — trailing zeros trimmed so the speed badge stays compact. */
+internal fun formatSpeedValue(speed: Float): String {
+    val number = String.format(java.util.Locale.US, "%.2f", speed)
+        .trimEnd('0')
+        .trimEnd('.')
+    return "${number}x"
+}
 
 // All the UI Logic for the player
 @OptIn(UnstableApi::class)
@@ -106,7 +116,6 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
 
     protected var androidTVInterfaceOffSeekTime = 10000L
     protected var androidTVInterfaceOnSeekTime = 30000L
-    protected var playBackSpeedEnabled = false
     protected var playerResizeEnabled = false
     protected var playerRotateEnabled = true
     protected var rotatedManually = false
@@ -558,8 +567,7 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
         try {
             DataStoreHelper.playBackSpeed = speed
             playerBinding?.playerSpeedBtt?.text =
-                getString(R.string.player_speed_text_format).format(speed)
-                    .replace(".0x", "x")
+                getString(R.string.player_speed_text_format, formatSpeedValue(speed))
         } catch (e: Exception) {
             // the format string was wrong
             logError(e)
@@ -701,11 +709,11 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
     @SuppressLint("SetTextI18n")
     fun updateSpeedDialogBinding(binding: SpeedDialogBinding) {
         val speed = player.getPlaybackSpeed()
-        binding.speedText.text = "%.2fx".format(speed).replace(".0x", "x")
+        binding.speedText.text = formatSpeedValue(speed)
         // Android crashes if you don't round to an exact step size
         binding.speedBar.value =
-            (speed.coerceIn(0.1f, 2.0f) / binding.speedBar.stepSize).roundToInt()
-                .toFloat() * binding.speedBar.stepSize
+            (speed.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED) / binding.speedBar.stepSize)
+                .roundToInt().toFloat() * binding.speedBar.stepSize
     }
 
     private fun showSpeedDialog() {
@@ -724,6 +732,9 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
             binding.speed125 to 1.25f,
             binding.speed150 to 1.5f,
             binding.speed200 to 2.0f,
+            binding.speed250 to 2.5f,
+            binding.speed300 to 3.0f,
+            binding.speed350 to 3.5f,
         )) {
             view.setOnClickListener {
                 setPlayBackSpeed(speed)
@@ -732,12 +743,12 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
         }
 
         binding.speedMinus.setOnClickListener {
-            setPlayBackSpeed(maxOf((player.getPlaybackSpeed() - 0.1f), 0.1f))
+            setPlayBackSpeed(maxOf((player.getPlaybackSpeed() - 0.1f), MIN_PLAYBACK_SPEED))
             updateSpeedDialogBinding(binding)
         }
 
         binding.speedPlus.setOnClickListener {
-            setPlayBackSpeed(minOf((player.getPlaybackSpeed() + 0.1f), 2.0f))
+            setPlayBackSpeed(minOf((player.getPlaybackSpeed() + 0.1f), MAX_PLAYBACK_SPEED))
             updateSpeedDialogBinding(binding)
         }
 
@@ -1521,10 +1532,6 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
                     )
                         .toLong() * 1000L
 
-                playBackSpeedEnabled = settingsManager.getBoolean(
-                    ctx.getString(R.string.playback_speed_enabled_key),
-                    false
-                )
                 playBackCompressorEnabled = settingsManager.getBoolean(
                     ctx.getString(R.string.compressor_enabled_key),
                     false
@@ -1554,7 +1561,6 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
                                 ?: currentQualityProfile
             }
             playerBinding?.apply {
-                playerSpeedBtt.isVisible = playBackSpeedEnabled
                 playerCompressorBtt.isVisible = playBackCompressorEnabled
                 if (playBackCompressorEnabled) {
                     restoreCompressorSettings()

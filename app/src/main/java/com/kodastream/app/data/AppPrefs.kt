@@ -358,6 +358,31 @@ object AppPrefs {
         if (!prefs.contains(key)) prefs.edit { putBoolean(key, true) }
     }
 
+    /** Multipliers the hold gesture can use while the finger is down. */
+    val PLAYER_HOLD_SPEED_OPTIONS = listOf(2f, 2.5f, 3f, 3.5f)
+    const val PLAYER_HOLD_SPEED_DEFAULT = 2f
+
+    /** Pref value is written by us, so this only guards against stale/foreign values. */
+    fun sanitizePlayerHoldSpeed(value: Float): Float =
+        value.takeIf { it in PLAYER_HOLD_SPEED_OPTIONS } ?: PLAYER_HOLD_SPEED_DEFAULT
+
+    fun playerHoldSpeed(context: Context): Float =
+        sanitizePlayerHoldSpeed(
+            playerPrefs(context).getFloat(
+                context.getString(R.string.speedup_speed_key),
+                PLAYER_HOLD_SPEED_DEFAULT,
+            )
+        )
+
+    fun setPlayerHoldSpeed(context: Context, value: Float) {
+        playerPrefs(context).edit {
+            putFloat(
+                context.getString(R.string.speedup_speed_key),
+                sanitizePlayerHoldSpeed(value),
+            )
+        }
+    }
+
     private fun playerPrefs(context: Context) =
         PreferenceManager.getDefaultSharedPreferences(context)
 

@@ -385,7 +385,9 @@
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_keep_screen_on_summary">Prevents the screen from turning off while watching</string>
     <string name="settings_hold_speedup">Hold to speed up</string>
-    <string name="settings_hold_speedup_summary">Press and hold the video to play at 2x; release to go back.</string>
+    <string name="settings_hold_speedup_summary">Press and hold the video to play at the chosen speed; release to go back.</string>
+    <string name="settings_player_hold_speed">Hold-to-speed-up speed</string>
+    <string name="settings_player_hold_speed_summary">Playback speed used while you press and hold the video.</string>
     <string name="downloads_episodes_count">%d episodes</string>
     <string name="downloads_delete_title">Delete title</string>
     <string name="downloads_delete_title_confirm">Delete this title and all its downloaded episodes?</string>
@@ -466,7 +468,8 @@
 <string name="player_notification_channel_description">The player notification for controlling the playback from the background</string>
 <string name="player_notification_channel_name">Player notifications</string>
 <string name="player_resize_enabled_key">player_resize_enabled_key</string>
-<string name="player_speed_text_format" formatted="true">Speed (%.2fx)</string>
+<string name="player_speed_text_format" formatted="true">Speed (%1$s)</string>
+<string name="speedup_speed_key">speedup_speed_key</string>
 <string name="prefer_limit_title_key">prefer_limit_title_key</string>
 <string name="prefer_media_type_key">prefer_media_type_key_2</string>
 <string name="prefer_title_limit_key">prefer_title_limit</string>
