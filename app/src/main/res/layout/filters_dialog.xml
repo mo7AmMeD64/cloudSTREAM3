@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Follows speed_dialog.xml / compressor_dialog.xml:
+    - one panel, vertical scroll
+    - preset buttons styled BlackButton (active one becomes WhiteButton in Kotlin)
+    - one labelled slider per filter, applied live
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minWidth="300dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/filters_title"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/filters_reset_btt"
+                style="@style/BlackButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filters_reset" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:text="@string/filters_hint"
+            android:textColor="?attr/grayTextColor"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/filters_presets"
+            android:textColor="?attr/grayTextColor"
+            android:textSize="13sp" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="4dp"
+            android:focusable="false"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/filters_preset_default"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_preset_default" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/filters_preset_anime"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_preset_anime" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/filters_preset_cinema"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_preset_cinema" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/filters_preset_warm"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_preset_warm" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/filters_preset_cold"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_preset_cold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/filters_preset_night"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_preset_night" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/filters_preset_grayscale"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_preset_grayscale" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/filters_preset_vibrant"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_preset_vibrant" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/filters_preset_vintage"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_preset_vintage" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/filters_preset_high_contrast"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_preset_high_contrast" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/filter_brightness_label"
+            style="@style/WatchHeaderText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:paddingTop="8dp"
+            tools:text="Brightness: 0" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/filter_brightness_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:value="0"
+            android:valueFrom="-100"
+            android:valueTo="100"
+            android:stepSize="1"
+            app:labelStyle="@style/BlackLabel"
+            app:thumbColor="?attr/white"
+            app:tickVisible="false"
+            app:trackColorActive="?attr/white"
+            app:trackColorInactive="?attr/primaryGrayBackground" />
+
+        <TextView
+            android:id="@+id/filter_contrast_label"
+            style="@style/WatchHeaderText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:paddingTop="4dp"
+            tools:text="Contrast: 0" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/filter_contrast_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:value="0"
+            android:valueFrom="-100"
+            android:valueTo="100"
+            android:stepSize="1"
+            app:labelStyle="@style/BlackLabel"
+            app:thumbColor="?attr/white"
+            app:tickVisible="false"
+            app:trackColorActive="?attr/white"
+            app:trackColorInactive="?attr/primaryGrayBackground" />
+
+        <TextView
+            android:id="@+id/filter_saturation_label"
+            style="@style/WatchHeaderText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:paddingTop="4dp"
+            tools:text="Saturation: 0" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/filter_saturation_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:value="0"
+            android:valueFrom="-100"
+            android:valueTo="100"
+            android:stepSize="1"
+            app:labelStyle="@style/BlackLabel"
+            app:thumbColor="?attr/white"
+            app:tickVisible="false"
+            app:trackColorActive="?attr/white"
+            app:trackColorInactive="?attr/primaryGrayBackground" />
+
+        <TextView
+            android:id="@+id/filter_gamma_label"
+            style="@style/WatchHeaderText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:paddingTop="4dp"
+            tools:text="Gamma: 0" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/filter_gamma_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:value="0"
+            android:valueFrom="-100"
+            android:valueTo="100"
+            android:stepSize="1"
+            app:labelStyle="@style/BlackLabel"
+            app:thumbColor="?attr/white"
+            app:tickVisible="false"
+            app:trackColorActive="?attr/white"
+            app:trackColorInactive="?attr/primaryGrayBackground" />
+
+        <TextView
+            android:id="@+id/filter_hue_label"
+            style="@style/WatchHeaderText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:paddingTop="4dp"
+            tools:text="Hue: 0" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/filter_hue_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:value="0"
+            android:valueFrom="-100"
+            android:valueTo="100"
+            android:stepSize="1"
+            app:labelStyle="@style/BlackLabel"
+            app:thumbColor="?attr/white"
+            app:tickVisible="false"
+            app:trackColorActive="?attr/white"
+            app:trackColorInactive="?attr/primaryGrayBackground" />
+
+        <TextView
+            android:id="@+id/filter_sharpen_label"
+            style="@style/WatchHeaderText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:paddingTop="4dp"
+            tools:text="Sharpness: 0" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/filter_sharpen_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:value="0"
+            android:valueFrom="-5"
+            android:valueTo="5"
+            android:stepSize="1"
+            app:labelStyle="@style/BlackLabel"
+            app:thumbColor="?attr/white"
+            app:tickVisible="false"
+            app:trackColorActive="?attr/white"
+            app:trackColorInactive="?attr/primaryGrayBackground" />
+    </LinearLayout>
+</ScrollView>

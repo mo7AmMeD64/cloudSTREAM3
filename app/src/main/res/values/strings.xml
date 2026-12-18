@@ -469,6 +469,28 @@
 <string name="player_notification_channel_name">Player notifications</string>
 <string name="player_resize_enabled_key">player_resize_enabled_key</string>
 <string name="player_speed_text_format" formatted="true">Speed (%1$s)</string>
+<string name="player_filters">Filters</string>
+<string name="filters_title">Video filters</string>
+<string name="filters_presets">Presets</string>
+<string name="filters_reset">Reset</string>
+<string name="filters_hint">Changes apply to the video immediately.</string>
+<string name="filters_value_format" formatted="true">%1$s: %2$d</string>
+<string name="filters_brightness">Brightness</string>
+<string name="filters_contrast">Contrast</string>
+<string name="filters_saturation">Saturation</string>
+<string name="filters_gamma">Gamma</string>
+<string name="filters_hue">Hue</string>
+<string name="filters_sharpen">Sharpness</string>
+<string name="filters_preset_default">Default</string>
+<string name="filters_preset_anime">Vivid Anime</string>
+<string name="filters_preset_cinema">Cinema</string>
+<string name="filters_preset_warm">Warm</string>
+<string name="filters_preset_cold">Cold</string>
+<string name="filters_preset_night">Night Mode</string>
+<string name="filters_preset_grayscale">Grayscale</string>
+<string name="filters_preset_vibrant">Vibrant</string>
+<string name="filters_preset_vintage">Vintage</string>
+<string name="filters_preset_high_contrast">High Contrast</string>
 <string name="speedup_speed_key">speedup_speed_key</string>
 <string name="prefer_limit_title_key">prefer_limit_title_key</string>
 <string name="prefer_media_type_key">prefer_media_type_key_2</string>

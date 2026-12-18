@@ -207,5 +207,6 @@ dependencies {
     implementation(libs.ax.media3.exoplayer.dash)
     implementation(libs.ax.media3.exoplayer.hls)
     implementation(libs.ax.media3.ui)
+    implementation(libs.ax.media3.effect)
     implementation(libs.ax.media3.datasource.okhttp)
 }

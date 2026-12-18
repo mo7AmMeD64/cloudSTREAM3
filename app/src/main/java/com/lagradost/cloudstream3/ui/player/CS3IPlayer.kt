@@ -155,6 +155,16 @@ class CS3IPlayer : IPlayer {
             field = value
         }
 
+    private val videoFiltersEffect = VideoFiltersEffect()
+
+    /**
+     * Applies AniZen's colour filters. Safe while playing: the effect reads the
+     * settings every frame, so no pipeline rebuild happens on value changes.
+     */
+    fun setVideoFilters(settings: VideoFilterSettings) {
+        videoFiltersEffect.settings = settings
+    }
+
     var cacheSize = 0L
     var simpleCacheSize = 0L
     var videoBufferMs = 0L
@@ -1335,6 +1345,11 @@ class CS3IPlayer : IPlayer {
                 audioSources = audioSources,
                 onlineSource = onlineSource,
             )
+            // Must be set before prepare() so the effect pipeline is created; values
+            // themselves can change at any time afterwards. CS3IPlayer is recreated
+            // between videos, so reload the saved values each time.
+            videoFiltersEffect.settings = VideoFilterSettings.load(context)
+            exoPlayer?.setVideoEffects(listOf(videoFiltersEffect))
 
             event(PlayerAttachedEvent(exoPlayer))
             exoPlayer?.prepare()

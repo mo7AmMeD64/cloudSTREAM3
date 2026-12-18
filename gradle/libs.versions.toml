@@ -217,6 +217,7 @@ ax-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", ve
 ax-media3-exoplayer-dash = { group = "androidx.media3", name = "media3-exoplayer-dash", version.ref = "axMedia3" }
 ax-media3-exoplayer-hls = { group = "androidx.media3", name = "media3-exoplayer-hls", version.ref = "axMedia3" }
 ax-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "axMedia3" }
+ax-media3-effect = { group = "androidx.media3", name = "media3-effect", version.ref = "axMedia3" }
 ax-media3-datasource-okhttp = { group = "androidx.media3", name = "media3-datasource-okhttp", version.ref = "axMedia3" }
 ax-coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "axCoil" }
 ax-coil-gif = { group = "io.coil-kt", name = "coil-gif", version.ref = "axCoil" }

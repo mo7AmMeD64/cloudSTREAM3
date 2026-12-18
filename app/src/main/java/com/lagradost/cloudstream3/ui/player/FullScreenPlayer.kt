@@ -44,6 +44,7 @@ import com.lagradost.cloudstream3.LoadResponse
 import com.kodastream.app.R
 import com.kodastream.app.data.AppPrefs
 import com.kodastream.app.databinding.FragmentPlayerBinding
+import com.kodastream.app.databinding.FiltersDialogBinding
 import com.kodastream.app.databinding.PlayerCustomLayoutBinding
 import com.kodastream.app.databinding.SpeedDialogBinding
 import com.kodastream.app.databinding.SubtitleOffsetBinding
@@ -784,6 +785,100 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
         //}
     }
 
+    // Same obtainStyledAttributes false positive as showCompressorDialog.
+    @SuppressLint("ResourceType")
+    private fun showFiltersDialog() {
+        val act = activity ?: return
+        val csPlayer = player as? CS3IPlayer ?: return
+        val binding = FiltersDialogBinding.inflate(LayoutInflater.from(act))
+        var current = VideoFilterSettings.load(act)
+
+        val sliders = listOf(
+            Triple(binding.filterBrightnessBar, binding.filterBrightnessLabel, R.string.filters_brightness),
+            Triple(binding.filterContrastBar, binding.filterContrastLabel, R.string.filters_contrast),
+            Triple(binding.filterSaturationBar, binding.filterSaturationLabel, R.string.filters_saturation),
+            Triple(binding.filterGammaBar, binding.filterGammaLabel, R.string.filters_gamma),
+            Triple(binding.filterHueBar, binding.filterHueLabel, R.string.filters_hue),
+            Triple(binding.filterSharpenBar, binding.filterSharpenLabel, R.string.filters_sharpen),
+        )
+        val presets = listOf(
+            VideoFilterPreset.DEFAULT to binding.filtersPresetDefault,
+            VideoFilterPreset.ANIME to binding.filtersPresetAnime,
+            VideoFilterPreset.CINEMA to binding.filtersPresetCinema,
+            VideoFilterPreset.WARM to binding.filtersPresetWarm,
+            VideoFilterPreset.COLD to binding.filtersPresetCold,
+            VideoFilterPreset.NIGHT to binding.filtersPresetNight,
+            VideoFilterPreset.GRAYSCALE to binding.filtersPresetGrayscale,
+            VideoFilterPreset.VIBRANT to binding.filtersPresetVibrant,
+            VideoFilterPreset.VINTAGE to binding.filtersPresetVintage,
+            VideoFilterPreset.HIGH_CONTRAST to binding.filtersPresetHighContrast,
+        )
+
+        fun refresh() {
+            val values = listOf(
+                current.brightness, current.contrast, current.saturation,
+                current.gamma, current.hue, current.sharpen,
+            )
+            sliders.forEachIndexed { index, (bar, label, nameRes) ->
+                label.text = act.getString(
+                    R.string.filters_value_format,
+                    act.getString(nameRes),
+                    values[index],
+                )
+                if (!bar.isPressed) bar.value = values[index].toFloat()
+            }
+            val activePreset = VideoFilterPreset.matching(current)
+            presets.forEach { (preset, button) ->
+                val ta = act.obtainStyledAttributes(
+                    if (preset == activePreset) R.style.WhiteButton else R.style.BlackButton,
+                    intArrayOf(
+                        com.google.android.material.R.attr.backgroundTint,
+                        android.R.attr.textColor,
+                    ),
+                )
+                button.backgroundTintList = ta.getColorStateList(0)
+                ta.getColorStateList(1)?.let { button.setTextColor(it) }
+                ta.recycle()
+            }
+        }
+
+        fun apply(settings: VideoFilterSettings) {
+            current = settings
+            csPlayer.setVideoFilters(settings)
+            VideoFilterSettings.save(act, settings)
+            refresh()
+        }
+
+        sliders.forEachIndexed { index, (bar, _, _) ->
+            bar.addOnChangeListener { _, value, fromUser ->
+                if (!fromUser) return@addOnChangeListener
+                val v = value.toInt()
+                apply(
+                    when (index) {
+                        0 -> current.copy(brightness = v)
+                        1 -> current.copy(contrast = v)
+                        2 -> current.copy(saturation = v)
+                        3 -> current.copy(gamma = v)
+                        4 -> current.copy(hue = v)
+                        else -> current.copy(sharpen = v)
+                    }
+                )
+            }
+        }
+        presets.forEach { (preset, button) ->
+            button.setOnClickListener { apply(preset.settings) }
+        }
+        binding.filtersResetBtt.setOnClickListener { apply(VideoFilterSettings()) }
+
+        refresh()
+
+        val dialog = AlertDialog.Builder(act, R.style.AlertDialogCustom)
+            .setView(binding.root)
+            .create()
+        dialog.setOnDismissListener { activity?.hideSystemUI() }
+        dialog.show()
+    }
+
     // getColorStateList(index) on a TypedArray built from a raw intArrayOf(...) can't be
     // statically verified by lint as a styleable resource index (it isn't tied to an
     // <declare-styleable>), so it always flags a false-positive ResourceType error here —
@@ -1162,6 +1257,7 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
             binding.playerRotateBtt,
             binding.playerResizeBtt,
             binding.playerSpeedBtt,
+            binding.playerFiltersBtt,
             binding.playerSubtitleOffsetBtt,
             binding.playerSourcesBtt,
             binding.playerCompressorBtt,
@@ -1634,6 +1730,11 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
             playerSpeedBtt.setOnClickListener {
                 autoHide()
                 showSpeedDialog()
+            }
+
+            playerFiltersBtt.setOnClickListener {
+                autoHide()
+                showFiltersDialog()
             }
 
             playerCompressorBtt.setOnClickListener {

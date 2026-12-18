@@ -1102,16 +1102,26 @@
                             style="@style/VideoButtonTV"
                             android:nextFocusLeft="@id/player_resize_btt"
 
-                            android:nextFocusRight="@id/player_subtitle_offset_btt"
+                            android:nextFocusRight="@id/player_filters_btt"
                             android:nextFocusUp="@id/player_pause_play"
-                            android:nextFocusDown="@id/player_subtitle_offset_btt"
+                            android:nextFocusDown="@id/player_filters_btt"
                             app:icon="@drawable/ic_baseline_speed_24"
                             tools:text="Speed" />
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/player_subtitle_offset_btt"
+                            android:id="@+id/player_filters_btt"
                             style="@style/VideoButtonTV"
                             android:nextFocusLeft="@id/player_speed_btt"
+                            android:nextFocusRight="@id/player_subtitle_offset_btt"
+                            android:nextFocusUp="@id/player_pause_play"
+                            android:nextFocusDown="@id/player_subtitle_offset_btt"
+                            android:text="@string/player_filters"
+                            app:icon="@drawable/ic_baseline_tune_24" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/player_subtitle_offset_btt"
+                            style="@style/VideoButtonTV"
+                            android:nextFocusLeft="@id/player_filters_btt"
                             android:nextFocusRight="@id/player_sources_btt"
                             android:nextFocusUp="@id/player_pause_play"
                             android:nextFocusDown="@id/player_sources_btt"

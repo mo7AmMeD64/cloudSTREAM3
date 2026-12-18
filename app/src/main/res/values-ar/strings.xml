@@ -1008,6 +1008,28 @@
     <string name="settings_player_seek_duration">مدة التقديم والتراجع</string>
     <string name="player_seek_seconds">%1$d ث</string>
     <string name="player_speed_text_format" formatted="true">السرعة (%1$s)</string>
+    <string name="player_filters">الفلاتر</string>
+    <string name="filters_title">فلاتر الفيديو</string>
+    <string name="filters_presets">القوالب</string>
+    <string name="filters_reset">إعادة الضبط</string>
+    <string name="filters_hint">تُطبق التغييرات على الفيديو فوراً.</string>
+    <string name="filters_value_format" formatted="true">%1$s: %2$d</string>
+    <string name="filters_brightness">السطوع</string>
+    <string name="filters_contrast">التباين</string>
+    <string name="filters_saturation">التشبع</string>
+    <string name="filters_gamma">جاما</string>
+    <string name="filters_hue">الصبغة</string>
+    <string name="filters_sharpen">الحدّة</string>
+    <string name="filters_preset_default">افتراضي</string>
+    <string name="filters_preset_anime">أنمي حيوي</string>
+    <string name="filters_preset_cinema">سينما</string>
+    <string name="filters_preset_warm">دافئ</string>
+    <string name="filters_preset_cold">بارد</string>
+    <string name="filters_preset_night">وضع الليل</string>
+    <string name="filters_preset_grayscale">أبيض وأسود</string>
+    <string name="filters_preset_vibrant">نابض</string>
+    <string name="filters_preset_vintage">قديم</string>
+    <string name="filters_preset_high_contrast">تباين عالٍ</string>
     <string name="settings_player_controls">أزرار التحكم</string>
     <string name="settings_player_show_source">زر المصدر</string>
     <string name="settings_player_show_source_summary">إظهار الزر الذي يبدّل المصدر والروابط.</string>
