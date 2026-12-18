@@ -256,5 +256,12 @@ player's refreshed look, watch statistics, the "More" rail on the title page
 of provider results. The code was re-integrated into this project's current
 structure and is covered by the same licence.
 
+KodaStream includes the Anime4K GLSL shaders
+(https://github.com/bloc97/Anime4K) in app/src/main/assets/anime4k/.
+Anime4K_AutoDownscalePre_x2.glsl is released into the public domain under the
+Unlicense (https://unlicense.org). The other files are licensed under the MIT
+License, Copyright (c) 2019-2021 bloc97. Each file keeps its licence text in
+its header.
+
 The KodaStream project as a whole is licensed under the GNU General Public
 License v3.0 (see LICENSE).

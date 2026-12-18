@@ -279,5 +279,147 @@
             app:tickVisible="false"
             app:trackColorActive="?attr/white"
             app:trackColorInactive="?attr/primaryGrayBackground" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="14dp"
+            android:text="@string/filters_anime4k_title"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="14dp"
+            android:text="@string/filters_anime4k_hint"
+            android:textColor="?attr/grayTextColor"
+            android:textSize="13sp" />
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/anime4k_switch"
+            style="@style/SettingsItem"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/google_sans"
+            android:text="@string/filters_anime4k_enable"
+            android:textColor="?attr/textColor"
+            android:textSize="16sp"
+            app:drawableEndCompat="@null"
+            app:trackTint="@color/toggle_selector" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/filters_anime4k_mode"
+            android:textColor="?attr/grayTextColor"
+            android:textSize="13sp" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="4dp"
+            android:focusable="false"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/anime4k_mode_a"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_anime4k_mode_a" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/anime4k_mode_b"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_anime4k_mode_b" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/anime4k_mode_c"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_anime4k_mode_c" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/anime4k_mode_a_plus"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_anime4k_mode_a_plus" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/anime4k_mode_b_plus"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_anime4k_mode_b_plus" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/anime4k_mode_c_plus"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_anime4k_mode_c_plus" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/filters_anime4k_quality"
+            android:textColor="?attr/grayTextColor"
+            android:textSize="13sp" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
+            android:focusable="false"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/anime4k_quality_fast"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_anime4k_quality_fast" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/anime4k_quality_balanced"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_anime4k_quality_balanced" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/anime4k_quality_high"
+                    style="@style/BlackButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filters_anime4k_quality_high" />
+            </LinearLayout>
+        </HorizontalScrollView>
     </LinearLayout>
 </ScrollView>

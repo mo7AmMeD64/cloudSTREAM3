@@ -792,6 +792,7 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
         val csPlayer = player as? CS3IPlayer ?: return
         val binding = FiltersDialogBinding.inflate(LayoutInflater.from(act))
         var current = VideoFilterSettings.load(act)
+        var animeCurrent = Anime4KSettings.load(act)
 
         val sliders = listOf(
             Triple(binding.filterBrightnessBar, binding.filterBrightnessLabel, R.string.filters_brightness),
@@ -813,6 +814,32 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
             VideoFilterPreset.VINTAGE to binding.filtersPresetVintage,
             VideoFilterPreset.HIGH_CONTRAST to binding.filtersPresetHighContrast,
         )
+        val modeButtons = listOf(
+            Anime4KMode.A to binding.anime4kModeA,
+            Anime4KMode.B to binding.anime4kModeB,
+            Anime4KMode.C to binding.anime4kModeC,
+            Anime4KMode.A_PLUS to binding.anime4kModeAPlus,
+            Anime4KMode.B_PLUS to binding.anime4kModeBPlus,
+            Anime4KMode.C_PLUS to binding.anime4kModeCPlus,
+        )
+        val qualityButtons = listOf(
+            Anime4KQuality.FAST to binding.anime4kQualityFast,
+            Anime4KQuality.BALANCED to binding.anime4kQualityBalanced,
+            Anime4KQuality.HIGH to binding.anime4kQualityHigh,
+        )
+
+        fun styleButton(button: MaterialButton, active: Boolean) {
+            val ta = act.obtainStyledAttributes(
+                if (active) R.style.WhiteButton else R.style.BlackButton,
+                intArrayOf(
+                    com.google.android.material.R.attr.backgroundTint,
+                    android.R.attr.textColor,
+                ),
+            )
+            button.backgroundTintList = ta.getColorStateList(0)
+            ta.getColorStateList(1)?.let { button.setTextColor(it) }
+            ta.recycle()
+        }
 
         fun refresh() {
             val values = listOf(
@@ -828,17 +855,11 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
                 if (!bar.isPressed) bar.value = values[index].toFloat()
             }
             val activePreset = VideoFilterPreset.matching(current)
-            presets.forEach { (preset, button) ->
-                val ta = act.obtainStyledAttributes(
-                    if (preset == activePreset) R.style.WhiteButton else R.style.BlackButton,
-                    intArrayOf(
-                        com.google.android.material.R.attr.backgroundTint,
-                        android.R.attr.textColor,
-                    ),
-                )
-                button.backgroundTintList = ta.getColorStateList(0)
-                ta.getColorStateList(1)?.let { button.setTextColor(it) }
-                ta.recycle()
+            presets.forEach { (preset, button) -> styleButton(button, preset == activePreset) }
+            binding.anime4kSwitch.isChecked = animeCurrent.enabled
+            modeButtons.forEach { (mode, button) -> styleButton(button, mode == animeCurrent.mode) }
+            qualityButtons.forEach { (quality, button) ->
+                styleButton(button, quality == animeCurrent.quality)
             }
         }
 
@@ -846,6 +867,13 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
             current = settings
             csPlayer.setVideoFilters(settings)
             VideoFilterSettings.save(act, settings)
+            refresh()
+        }
+
+        fun applyAnime(settings: Anime4KSettings) {
+            animeCurrent = settings
+            csPlayer.setAnime4K(settings)
+            Anime4KSettings.save(act, settings)
             refresh()
         }
 
@@ -867,6 +895,21 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
         }
         presets.forEach { (preset, button) ->
             button.setOnClickListener { apply(preset.settings) }
+        }
+        modeButtons.forEach { (mode, button) ->
+            button.setOnClickListener { applyAnime(animeCurrent.copy(mode = mode)) }
+        }
+        qualityButtons.forEach { (quality, button) ->
+            button.setOnClickListener { applyAnime(animeCurrent.copy(quality = quality)) }
+        }
+        binding.anime4kSwitch.setOnCheckedChangeListener { _, checked ->
+            if (checked == animeCurrent.enabled) return@setOnCheckedChangeListener
+            val next = if (checked && animeCurrent.mode == Anime4KMode.OFF) {
+                animeCurrent.copy(enabled = true, mode = Anime4KMode.A)
+            } else {
+                animeCurrent.copy(enabled = checked)
+            }
+            applyAnime(next)
         }
         binding.filtersResetBtt.setOnClickListener { apply(VideoFilterSettings()) }
 
