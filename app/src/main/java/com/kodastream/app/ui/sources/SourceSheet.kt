@@ -15,18 +15,24 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +42,8 @@ import androidx.lifecycle.viewModelScope
 import com.kodastream.app.R
 import com.kodastream.app.data.AppPrefs
 import com.kodastream.app.engine.Engine
+import com.kodastream.app.ui.components.loadedPluginSettings
+import com.kodastream.app.ui.components.openExtensionSettings
 import com.lagradost.cloudstream3.MainAPI
 import com.lagradost.cloudstream3.plugins.PluginManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -119,6 +127,8 @@ fun SourceSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = LocalContext.current
+    val revision by PluginManager.revision.collectAsState()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             Text(
@@ -156,11 +166,15 @@ fun SourceSheet(
                     items(providers, key = { it.name }) { api ->
                         // Search can use every provider; Home needs a main page.
                         val canFillHome = showAllSources || api.hasMainPage
+                        val settings = remember(revision, api.sourcePlugin) {
+                            loadedPluginSettings(api.sourcePlugin)
+                        }
                         SourceRow(
                             name = api.name,
                             selected = selected == api.name,
                             supporting = if (canFillHome) null else stringResource(R.string.source_no_home),
                             enabled = canFillHome,
+                            onSettings = settings?.let { open -> { context.openExtensionSettings(open) } },
                             onClick = { onSelect(api.name) },
                         )
                     }
@@ -177,6 +191,7 @@ private fun SourceRow(
     supporting: String? = null,
     enabled: Boolean = true,
     allSources: Boolean = false,
+    onSettings: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -229,6 +244,14 @@ private fun SourceRow(
                         text = supporting,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (onSettings != null) {
+                IconButton(onClick = onSettings) {
+                    Icon(
+                        Icons.Rounded.Settings,
+                        contentDescription = stringResource(R.string.extension_settings),
                     )
                 }
             }

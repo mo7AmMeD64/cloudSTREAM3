@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -60,6 +61,8 @@ import com.kodastream.app.engine.Engine
 import com.kodastream.app.ui.components.EmptyBox
 import com.kodastream.app.ui.components.ErrorBox
 import com.kodastream.app.ui.components.RemoteImage
+import com.kodastream.app.ui.components.loadedPluginSettings
+import com.kodastream.app.ui.components.openExtensionSettings
 import com.lagradost.cloudstream3.CommonActivity
 import com.lagradost.cloudstream3.plugins.InstalledPlugin
 import com.lagradost.cloudstream3.plugins.PluginManager
@@ -382,6 +385,7 @@ private fun InstalledTab(
         }
         return
     }
+    val context = LocalContext.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomPadding + 16.dp),
@@ -393,6 +397,7 @@ private fun InstalledTab(
                 Engine.providers().filter { it.sourcePlugin == plugin.filePath }.joinToString(", ") { it.name }
             }
             val loaded = remember(revision, plugin.filePath) { PluginManager.isLoaded(plugin.filePath) }
+            val settings = remember(revision, plugin.filePath) { loadedPluginSettings(plugin.filePath) }
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                 modifier = Modifier.fillMaxWidth(),
@@ -429,6 +434,14 @@ private fun InstalledTab(
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (settings != null) {
+                        IconButton(onClick = { context.openExtensionSettings(settings) }) {
+                            Icon(
+                                Icons.Rounded.Settings,
+                                contentDescription = stringResource(R.string.extension_settings),
                             )
                         }
                     }

@@ -96,6 +96,8 @@
     <string name="uninstall">Uninstall</string>
     <string name="plugin_down">Reported as down by the repository</string>
     <string name="plugin_not_loaded">Could not be loaded</string>
+    <string name="extension_settings">Extension settings</string>
+    <string name="extension_settings_failed">Could not open extension settings</string>
     <string name="no_extensions_title">Nothing installed</string>
     <string name="no_extensions_hint">Extensions add the providers this app reads content from. Browse a repository to install some.</string>
     <string name="no_repos_title">No repositories</string>

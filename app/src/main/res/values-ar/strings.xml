@@ -93,6 +93,8 @@
     <string name="uninstall">إزالة</string>
     <string name="plugin_down">أبلغ المستودع أنها لا تعمل حالياً</string>
     <string name="plugin_not_loaded">تعذّر تحميلها</string>
+    <string name="extension_settings">إعدادات الإضافة</string>
+    <string name="extension_settings_failed">تعذّر فتح إعدادات الإضافة</string>
     <string name="no_extensions_title">لا توجد إضافات مثبّتة</string>
     <string name="no_extensions_hint">الإضافات هي التي تضيف المزوّدين الذين يقرأ منهم التطبيق. تصفّح مستودعاً لتثبيت بعضها.</string>
     <string name="no_repos_title">لا توجد مستودعات</string>
