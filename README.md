@@ -41,7 +41,7 @@ SUPER QI CARD :
 
 ## License and terms of use
 
-KodaStream is free and open-source software. It includes the CloudStream
+cloud3 is free and open-source software. It includes the CloudStream
 engine, which is licensed under the GNU General Public License v3 (GPL-3.0),
 so this project is released under the same license.
 
