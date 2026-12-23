@@ -32,7 +32,7 @@ import com.kodastream.app.crash.CrashRecorder
 import com.kodastream.app.ui.crash.CrashReportDialog
 
 private const val GITHUB_URL = "https://github.com/mo7AmMeD64/cloudSTREAM3"
-private const val DONATE_URL = "https://creators.sa/x3onq"
+private const val DONATE_URL = "SUPER QI CARD : 910176559367"
 private const val TELEGRAM_URL = "https://t.me/fullappk"
 
 @Composable
@@ -74,13 +74,12 @@ internal fun AboutSettingsPage(onBack: () -> Unit) {
                     supporting = stringResource(R.string.settings_github_summary),
                     onClick = { openLink(GITHUB_URL) },
                 )
-                NavigationRow(
+                InfoRow(
                     index = 3,
                     count = count,
                     icon = Icons.Rounded.VolunteerActivism,
                     title = stringResource(R.string.settings_donate_title),
-                    supporting = stringResource(R.string.settings_donate_summary),
-                    onClick = { openLink(DONATE_URL) },
+                    supporting = DONATE_URL,
                 )
                 NavigationRow(
                     index = 4,
