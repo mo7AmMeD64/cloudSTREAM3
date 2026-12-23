@@ -33,7 +33,9 @@ It also supports downloads, watch history, and different color themes.
 
 If you like this project, you can support its development:
 
-https://creators.sa/x3onq
+SUPER QI CARD :
+910176559367
+
 
 
 
