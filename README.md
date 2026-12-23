@@ -66,7 +66,7 @@ the user chooses to install. Users are responsible for what they watch.
 
 ## الترخيص وشروط الاستخدام
 
-KodaStream تطبيق مجاني ومفتوح المصدر. يتضمن محرك CloudStream المرخّص برخصة
+cloud3 تطبيق مجاني ومفتوح المصدر. يتضمن محرك CloudStream المرخّص برخصة
 GNU GPL v3، لذلك صدر هذا المشروع بالرخصة نفسها.
 
 - يبقى المصدر مفتوحا: أي نسخة معدّلة أو معاد توزيعها يجب أن تبقى مفتوحة
