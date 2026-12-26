@@ -61,15 +61,41 @@ begin
   end if;
 end $$;
 
+-- One mailbox is one person: name+1@ reaches the same inbox as name@, and Gmail
+-- also ignores dots. The limit, bans and reports count people, not accounts.
+create function community.email_key(p text) returns text
+language sql immutable set search_path = '' as $$
+  select case when d in ('gmail.com', 'googlemail.com')
+              then replace(l, '.', '') || '@gmail.com'
+              else l || '@' || d end
+  from (select split_part(split_part(lower(p), '@', 1), '+', 1) as l,
+               split_part(lower(p), '@', 2) as d) e
+$$;
+
+-- Every account with a profile that belongs to the same person, the given one included.
+create function community.same_person(p_user uuid) returns setof uuid
+language sql stable set search_path = '' as $$
+  select p_user
+  union
+  select p.user_id from community.profiles p join auth.users u on u.id = p.user_id
+  where community.email_key(u.email) =
+        (select community.email_key(email) from auth.users where id = p_user)
+$$;
+revoke all on function community.email_key(text), community.same_person(uuid)
+  from public, anon, authenticated;
+
 create function public.community_me() returns jsonb
 language sql security definer stable set search_path = '' as $$
   select jsonb_build_object(
     'username', p.username,
-    'banned', coalesce(p.banned, false),
+    'banned', not coalesce(p.is_admin, false) and exists (
+      select 1 from community.profiles b
+      where b.banned and b.user_id in (select community.same_person(auth.uid()))),
     'admin', coalesce(p.is_admin, false),
     -- Admins have no daily limit, so their counter never goes down.
     'remaining', case when p.is_admin then 2 else greatest(0, 2 - (
-      select count(*) from community.posts x where x.user_id = auth.uid()
+      select count(*) from community.posts x
+      where x.user_id in (select community.same_person(auth.uid()))
       and (x.created_at at time zone 'Asia/Baghdad')::date = (now() at time zone 'Asia/Baghdad')::date)) end)
   from (select 1) one left join community.profiles p on p.user_id = auth.uid()
 $$;
@@ -96,18 +122,23 @@ create function public.community_create_post(
   p_user uuid, p_tmdb_id int, p_media_type text, p_title text,
   p_year text, p_poster_path text, p_note text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_banned boolean; v_admin boolean; v_note text := btrim(coalesce(p_note,''));
+declare v_banned boolean; v_admin boolean; v_email text; v_note text := btrim(coalesce(p_note,''));
 begin
-  if not exists (select 1 from auth.users where id = p_user and email_confirmed_at is not null) then
-    raise exception 'not_signed_in';
-  end if;
-  -- The row lock serializes one user's posts, so parallel requests cannot pass the limit.
+  select email into v_email from auth.users where id = p_user and email_confirmed_at is not null;
+  if not found then raise exception 'not_signed_in'; end if;
+  -- Serializes one person's posts, so parallel requests cannot pass the limit.
+  perform pg_advisory_xact_lock(hashtextextended(community.email_key(v_email), 0));
   select banned, is_admin into v_banned, v_admin from community.profiles where user_id = p_user for update;
   if not found then raise exception 'no_profile'; end if;
-  if v_banned then raise exception 'banned'; end if;
-  if not v_admin and (select count(*) from community.posts where user_id = p_user
-      and (created_at at time zone 'Asia/Baghdad')::date = (now() at time zone 'Asia/Baghdad')::date) >= 2 then
-    raise exception 'daily_limit';
+  if not v_admin then
+    if v_banned or exists (select 1 from community.profiles b
+        where b.banned and b.user_id in (select community.same_person(p_user))) then
+      raise exception 'banned';
+    end if;
+    if (select count(*) from community.posts where user_id in (select community.same_person(p_user))
+        and (created_at at time zone 'Asia/Baghdad')::date = (now() at time zone 'Asia/Baghdad')::date) >= 2 then
+      raise exception 'daily_limit';
+    end if;
   end if;
   if exists (select 1 from community.posts where user_id = p_user and tmdb_id = p_tmdb_id
              and media_type = p_media_type and deleted_at is null) then
@@ -150,7 +181,10 @@ begin
   on conflict do nothing;
   -- Reports never hide an admin's post.
   update community.posts x set hidden = true
-  where x.id = p_id and (select count(*) from community.reports where post_id = p_id) >= 3
+  where x.id = p_id
+    and (select count(distinct community.email_key(u.email))
+         from community.reports r join auth.users u on u.id = r.reporter
+         where r.post_id = p_id) >= 3
     and not exists (select 1 from community.profiles p where p.user_id = x.user_id and p.is_admin);
 end $$;
 
