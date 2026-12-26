@@ -35,4 +35,9 @@
     <string name="community_name_invalid">اسم غير صالح: من 3 إلى 20 حرفاً أو رقماً</string>
     <string name="community_error">حدث خطأ، حاول مجدداً</string>
     <string name="community_error_network">تعذر الاتصال بالإنترنت</string>
+    <string name="community_close">إغلاق</string>
+    <string name="community_pick_hint">ابحث ثم اختر العمل</string>
+    <string name="community_note_hint">أخبر الآخرين لماذا يستحق المشاهدة</string>
+    <string name="community_type_hint">اكتب حرفين أو أكثر وستظهر النتائج تلقائياً</string>
+    <string name="community_no_results">لا توجد نتائج</string>
 </resources>

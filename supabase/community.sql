@@ -67,9 +67,10 @@ language sql security definer stable set search_path = '' as $$
     'username', p.username,
     'banned', coalesce(p.banned, false),
     'admin', coalesce(p.is_admin, false),
-    'remaining', greatest(0, 2 - (
+    -- Admins have no daily limit, so their counter never goes down.
+    'remaining', case when p.is_admin then 2 else greatest(0, 2 - (
       select count(*) from community.posts x where x.user_id = auth.uid()
-      and (x.created_at at time zone 'Asia/Baghdad')::date = (now() at time zone 'Asia/Baghdad')::date)))
+      and (x.created_at at time zone 'Asia/Baghdad')::date = (now() at time zone 'Asia/Baghdad')::date)) end)
   from (select 1) one left join community.profiles p on p.user_id = auth.uid()
 $$;
 
@@ -95,16 +96,16 @@ create function public.community_create_post(
   p_user uuid, p_tmdb_id int, p_media_type text, p_title text,
   p_year text, p_poster_path text, p_note text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_banned boolean; v_note text := btrim(coalesce(p_note,''));
+declare v_banned boolean; v_admin boolean; v_note text := btrim(coalesce(p_note,''));
 begin
   if not exists (select 1 from auth.users where id = p_user and email_confirmed_at is not null) then
     raise exception 'not_signed_in';
   end if;
   -- The row lock serializes one user's posts, so parallel requests cannot pass the limit.
-  select banned into v_banned from community.profiles where user_id = p_user for update;
+  select banned, is_admin into v_banned, v_admin from community.profiles where user_id = p_user for update;
   if not found then raise exception 'no_profile'; end if;
   if v_banned then raise exception 'banned'; end if;
-  if (select count(*) from community.posts where user_id = p_user
+  if not v_admin and (select count(*) from community.posts where user_id = p_user
       and (created_at at time zone 'Asia/Baghdad')::date = (now() at time zone 'Asia/Baghdad')::date) >= 2 then
     raise exception 'daily_limit';
   end if;
@@ -147,8 +148,10 @@ begin
   insert into community.reports (post_id, reporter)
   select id, auth.uid() from community.posts where id = p_id and user_id <> auth.uid()
   on conflict do nothing;
-  update community.posts set hidden = true
-  where id = p_id and (select count(*) from community.reports where post_id = p_id) >= 3;
+  -- Reports never hide an admin's post.
+  update community.posts x set hidden = true
+  where x.id = p_id and (select count(*) from community.reports where post_id = p_id) >= 3
+    and not exists (select 1 from community.profiles p where p.user_id = x.user_id and p.is_admin);
 end $$;
 
 create function public.community_ban(p_post_id bigint) returns void

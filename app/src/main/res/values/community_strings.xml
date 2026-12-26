@@ -35,4 +35,9 @@
     <string name="community_name_invalid">Invalid name: 3 to 20 letters or digits</string>
     <string name="community_error">Something went wrong, try again</string>
     <string name="community_error_network">No internet connection</string>
+    <string name="community_close">Close</string>
+    <string name="community_pick_hint">Search, then pick a title</string>
+    <string name="community_note_hint">Tell others why it is worth watching</string>
+    <string name="community_type_hint">Type two letters or more and results appear on their own</string>
+    <string name="community_no_results">No results found</string>
 </resources>
