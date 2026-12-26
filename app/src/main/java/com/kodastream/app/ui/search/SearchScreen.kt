@@ -54,6 +54,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kodastream.app.R
+import com.kodastream.app.data.AppEvents
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.kodastream.app.data.AppPrefs
 import com.kodastream.app.data.SearchHistoryStore
 import com.kodastream.app.engine.Engine
@@ -239,6 +241,14 @@ fun SearchScreen(
     val submit: (String) -> Unit = { text ->
         viewModel.submit(text, scope)
         searchScope.launch { searchBarState.animateToCollapsed() }
+    }
+
+    val pendingSearch by AppEvents.pendingSearch.collectAsState()
+    LaunchedEffect(pendingSearch) {
+        val title = pendingSearch ?: return@LaunchedEffect
+        textFieldState.setTextAndPlaceCursorAtEnd(title)
+        submit(title)
+        AppEvents.pendingSearch.value = null
     }
 
     val inputField: @Composable () -> Unit = {

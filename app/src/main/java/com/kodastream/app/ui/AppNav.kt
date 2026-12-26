@@ -134,6 +134,9 @@ import com.kodastream.app.manga.extension.MangaSourceManager
 import com.kodastream.app.manga.store.MangaStoreRepository
 import com.kodastream.app.ui.components.AnimatedBackground
 import com.kodastream.app.ui.components.softSpring
+import com.kodastream.app.ui.community.CommunityScreen
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.rounded.Forum
 import com.kodastream.app.ui.details.DetailsScreen
 import com.kodastream.app.ui.details.DetailsViewModel
 import com.kodastream.app.ui.extensions.ExtensionsScreen
@@ -166,6 +169,7 @@ import com.lagradost.cloudstream3.SearchResponse
 
 private object Routes {
     const val HOME = "home"
+    const val COMMUNITY = "community"
     const val SEARCH = "search"
     const val LIBRARY = "library"
     const val HISTORY = "history"
@@ -215,6 +219,7 @@ private val watchTopLevelDestinations = listOf(
         Icons.Outlined.Home,
         nuvioIcon = Icons.Filled.HomeFilled,
     ),
+    TopLevel(Routes.COMMUNITY, R.string.nav_community, Icons.Rounded.Forum, Icons.Outlined.Forum),
     TopLevel(Routes.SEARCH, R.string.nav_search, Icons.Rounded.Search, Icons.Outlined.Search, R.drawable.sidebar_search),
     TopLevel(Routes.LIBRARY, R.string.nav_library, Icons.Rounded.VideoLibrary, Icons.Outlined.VideoLibrary, R.drawable.sidebar_library),
     TopLevel(Routes.HISTORY, R.string.nav_history, Icons.Rounded.History, Icons.Outlined.History),
@@ -629,6 +634,18 @@ private fun AppNavGraph(
                     onOpenSection = { navController.navigate(Routes.SECTION) },
                 )
             }
+        }
+        composable(Routes.COMMUNITY) {
+            CommunityScreen(
+                contentPadding = contentPadding,
+                onSearchTitle = { title ->
+                    AppEvents.pendingSearch.value = title
+                    navController.navigateTopLevel(Routes.SEARCH)
+                },
+                onOpenAccount = {
+                    navController.navigate(SettingsCategory.route(SettingsCategory.ACCOUNT))
+                },
+            )
         }
         composable(Routes.SEARCH) {
             SearchScreen(

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_community">المجتمع</string>
+    <string name="community_title">توصيات المجتمع</string>
+    <string name="community_remaining">المتبقي لك اليوم: %1$d</string>
+    <string name="community_empty">لا توجد توصيات بعد. كن أول من ينشر.</string>
+    <string name="community_more">عرض المزيد</string>
+    <string name="community_add">أضف توصية</string>
+    <string name="community_delete">حذف</string>
+    <string name="community_report">إبلاغ</string>
+    <string name="community_ban">حظر</string>
+    <string name="community_delete_confirm">حذف هذا المنشور؟</string>
+    <string name="community_report_confirm">الإبلاغ عن هذا المنشور؟</string>
+    <string name="community_ban_confirm">حظر صاحب المنشور نهائياً؟</string>
+    <string name="community_confirm">تأكيد</string>
+    <string name="community_cancel">إلغاء</string>
+    <string name="community_done">تم</string>
+    <string name="community_posted">تم نشر توصيتك</string>
+    <string name="community_movie">فيلم</string>
+    <string name="community_series">مسلسل</string>
+    <string name="community_rules_title">قواعد النشر</string>
+    <string name="community_rules">• يمنع أي محتوى إباحي أو طائفي.\n• يمنع السب والإساءة والتحريض.\n• تمنع الروابط والإعلانات.\n• توصيتان فقط في اليوم.\n\nالمخالف يُحظر نهائياً.</string>
+    <string name="community_name">اسم المستخدم (يظهر للجميع ولا يتغير)</string>
+    <string name="community_accept">أوافق على القواعد</string>
+    <string name="community_search">ابحث عن فيلم أو مسلسل أو أنمي</string>
+    <string name="community_note">لماذا تنصح به؟ (اختياري)</string>
+    <string name="community_publish">نشر</string>
+    <string name="community_sign_in">سجّل الدخول أولاً لتشارك</string>
+    <string name="community_banned">تم حظرك من النشر</string>
+    <string name="community_limit">وصلت إلى حد التوصيتين لهذا اليوم</string>
+    <string name="community_duplicate">نشرت هذا العمل من قبل</string>
+    <string name="community_bad_word">النص يحتوي كلمات مخالفة للقواعد</string>
+    <string name="community_link">الروابط غير مسموحة</string>
+    <string name="community_name_taken">الاسم محجوز</string>
+    <string name="community_name_invalid">اسم غير صالح: من 3 إلى 20 حرفاً أو رقماً</string>
+    <string name="community_error">حدث خطأ، حاول مجدداً</string>
+    <string name="community_error_network">تعذر الاتصال بالإنترنت</string>
+</resources>

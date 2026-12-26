@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_community">Community</string>
+    <string name="community_title">Community picks</string>
+    <string name="community_remaining">Left today: %1$d</string>
+    <string name="community_empty">No recommendations yet. Be the first.</string>
+    <string name="community_more">Load more</string>
+    <string name="community_add">Recommend</string>
+    <string name="community_delete">Delete</string>
+    <string name="community_report">Report</string>
+    <string name="community_ban">Ban</string>
+    <string name="community_delete_confirm">Delete this post?</string>
+    <string name="community_report_confirm">Report this post?</string>
+    <string name="community_ban_confirm">Permanently ban the author?</string>
+    <string name="community_confirm">Confirm</string>
+    <string name="community_cancel">Cancel</string>
+    <string name="community_done">Done</string>
+    <string name="community_posted">Your recommendation is live</string>
+    <string name="community_movie">Movie</string>
+    <string name="community_series">Series</string>
+    <string name="community_rules_title">Posting rules</string>
+    <string name="community_rules">• No pornographic or sectarian content.\n• No insults, abuse or incitement.\n• No links or ads.\n• Two recommendations per day.\n\nViolators are banned permanently.</string>
+    <string name="community_name">Username (public and permanent)</string>
+    <string name="community_accept">I accept the rules</string>
+    <string name="community_search">Search a movie, series or anime</string>
+    <string name="community_note">Why do you recommend it? (optional)</string>
+    <string name="community_publish">Publish</string>
+    <string name="community_sign_in">Sign in to participate</string>
+    <string name="community_banned">You are banned from posting</string>
+    <string name="community_limit">You reached the limit of two posts today</string>
+    <string name="community_duplicate">You already posted this title</string>
+    <string name="community_bad_word">The text breaks the rules</string>
+    <string name="community_link">Links are not allowed</string>
+    <string name="community_name_taken">That name is taken</string>
+    <string name="community_name_invalid">Invalid name: 3 to 20 letters or digits</string>
+    <string name="community_error">Something went wrong, try again</string>
+    <string name="community_error_network">No internet connection</string>
+</resources>

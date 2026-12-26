@@ -9,4 +9,7 @@ object AppEvents {
 
     /** A repository link (cloudstreamrepo://...) that was opened from outside the app. */
     val pendingRepoUrl = MutableStateFlow<String?>(null)
+
+    /** A title the Search screen should look up when it opens. */
+    val pendingSearch = MutableStateFlow<String?>(null)
 }
