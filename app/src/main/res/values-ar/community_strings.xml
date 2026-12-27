@@ -9,7 +9,7 @@
     <string name="community_delete">حذف</string>
     <string name="community_report">إبلاغ</string>
     <string name="community_ban">حظر</string>
-    <string name="community_delete_confirm">حذف هذا المنشور؟</string>
+    <string name="community_delete_confirm">حذف هذا المنشور نهائياً؟</string>
     <string name="community_report_confirm">الإبلاغ عن هذا المنشور؟</string>
     <string name="community_ban_confirm">حظر صاحب المنشور نهائياً؟</string>
     <string name="community_confirm">تأكيد</string>
@@ -40,4 +40,10 @@
     <string name="community_note_hint">أخبر الآخرين لماذا يستحق المشاهدة</string>
     <string name="community_type_hint">اكتب حرفين أو أكثر وستظهر النتائج تلقائياً</string>
     <string name="community_no_results">لا توجد نتائج</string>
+    <string name="community_sort_new">الأحدث</string>
+    <string name="community_sort_top">الأكثر إعجاباً</string>
+    <string name="community_top_empty">لا توجد إعجابات بعد.</string>
+    <string name="community_like">إعجاب</string>
+    <string name="community_own_post">لا يمكنك الإعجاب بمنشورك</string>
+    <string name="community_gone">هذا المنشور لم يعد موجوداً</string>
 </resources>

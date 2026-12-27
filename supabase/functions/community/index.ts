@@ -8,15 +8,21 @@ const reply = (body: unknown, status = 200) => Response.json(body, { status });
 
 async function tmdb(path: string, params: Record<string, string>) {
   const { data: key } = await db.rpc("community_tmdb_key");
-  const query = new URLSearchParams({ ...params, language: "ar", api_key: String(key) });
+  const query = new URLSearchParams({ ...params, language: "en-US", api_key: String(key) });
   const res = await fetch(`https://api.themoviedb.org/3${path}?${query}`);
   return res.ok ? await res.json() : null;
 }
 
+// Arabic works keep their Arabic name. Everything else gets the English one, which
+// is readable and is what most sources are searched by.
+const titleOf = (m: any) =>
+  (m.original_language === "ar" ? m.original_title ?? m.original_name : null) ||
+  (m.title ?? m.name ?? "");
+
 const slim = (m: any, type: string) => ({
   tmdb_id: m.id,
   media_type: type,
-  title: m.title ?? m.name ?? "",
+  title: titleOf(m),
   year: (m.release_date ?? m.first_air_date ?? "").slice(0, 4) || null,
   poster_path: m.poster_path ?? null,
 });

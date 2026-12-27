@@ -9,7 +9,7 @@
     <string name="community_delete">Delete</string>
     <string name="community_report">Report</string>
     <string name="community_ban">Ban</string>
-    <string name="community_delete_confirm">Delete this post?</string>
+    <string name="community_delete_confirm">Delete this post permanently?</string>
     <string name="community_report_confirm">Report this post?</string>
     <string name="community_ban_confirm">Permanently ban the author?</string>
     <string name="community_confirm">Confirm</string>
@@ -40,4 +40,10 @@
     <string name="community_note_hint">Tell others why it is worth watching</string>
     <string name="community_type_hint">Type two letters or more and results appear on their own</string>
     <string name="community_no_results">No results found</string>
+    <string name="community_sort_new">Newest</string>
+    <string name="community_sort_top">Most liked</string>
+    <string name="community_top_empty">No likes yet.</string>
+    <string name="community_like">Like</string>
+    <string name="community_own_post">You cannot like your own post</string>
+    <string name="community_gone">This post no longer exists</string>
 </resources>

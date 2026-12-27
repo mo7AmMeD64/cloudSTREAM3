@@ -7,10 +7,12 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
+enum class FeedSort(val key: String) { NEWEST("new"), TOP("top") }
+
 /**
- * The community feed, kept in memory for as long as the app process lives, so
- * opening the tab again costs no request. It asks the server again only for a
- * refresh, a change of account, or after the user changed something.
+ * The community feeds, kept in memory for as long as the app process lives, so
+ * opening the tab again costs no request. A list is asked for again only on a
+ * refresh, a change of account, or after the user changed something in it.
  *
  * Requests run in this object's own scope: leaving the tab does not cancel them.
  */
@@ -18,44 +20,79 @@ object CommunityCache {
     /** The server's page size, see community_feed. */
     private const val PAGE_SIZE = 20
 
-    private val scope = MainScope()
+    class Feed(val sort: FeedSort) {
+        var posts by mutableStateOf<List<CommunityPost>>(emptyList())
+        var loading by mutableStateOf(true)
+        var hasMore by mutableStateOf(false)
+        var loaded = false
+        var stale = false
 
-    var posts by mutableStateOf<List<CommunityPost>>(emptyList())
-        private set
+        /** Where the next page starts, as the server reported it. */
+        var cursor: CommunityCursor? = null
+
+        /** Only the answer to the newest request is applied. */
+        var request = 0
+
+        fun reset() {
+            request++
+            posts = emptyList()
+            cursor = null
+            loading = false
+            hasMore = false
+            loaded = false
+            stale = false
+        }
+    }
+
+    private val scope = MainScope()
+    private val feeds = FeedSort.entries.associateWith { Feed(it) }
+
     var me by mutableStateOf<CommunityMe?>(null)
-        private set
-    var loading by mutableStateOf(true)
-        private set
-    var hasMore by mutableStateOf(false)
         private set
 
     private var owner: String? = null
-    private var loaded = false
 
-    /** Only the answer to the newest request is applied. */
-    private var request = 0
+    /** Likes being sent: post id to the state the user last asked for. */
+    private val wanted = mutableMapOf<Long, Boolean>()
+
+    fun feed(sort: FeedSort): Feed = checkNotNull(feeds[sort])
 
     private fun account(context: Context): String? =
         if (SupabaseAuth.isSignedIn(context)) SupabaseAuth.userId(context) else null
 
-    /** Called when the tab is shown: loads only if there is nothing cached for this account. */
-    fun open(context: Context, onError: (String) -> Unit) {
+    /** "Mine", "liked", the admin buttons and the counter belong to one account. */
+    private fun syncAccount(context: Context) {
         val user = account(context)
-        if (request > 0 && user == owner && (loaded || loading)) return
-        if (user != owner) {
-            // "Mine", the admin buttons and the counter belong to the previous account.
-            posts = emptyList()
-            me = null
-            hasMore = false
-            loaded = false
-        }
-        fetch(context, before = null, onError)
+        if (user == owner) return
+        owner = user
+        me = null
+        wanted.clear()
+        feeds.values.forEach { it.reset() }
     }
 
-    fun refresh(context: Context, onError: (String) -> Unit) = fetch(context, before = null, onError)
+    /** Called when a list is shown: loads only if the cached one cannot be used. */
+    fun open(context: Context, sort: FeedSort, onError: (String) -> Unit) {
+        syncAccount(context)
+        val feed = feed(sort)
+        if (feed.request > 0 && (feed.loading || (feed.loaded && !feed.stale))) return
+        fetch(context, feed, more = false, withProfile = me == null, onError)
+    }
 
-    fun loadMore(context: Context, onError: (String) -> Unit) {
-        if (!loading) fetch(context, before = posts.lastOrNull()?.id, onError)
+    fun refresh(context: Context, sort: FeedSort, onError: (String) -> Unit) {
+        syncAccount(context)
+        fetch(context, feed(sort), more = false, withProfile = true, onError)
+    }
+
+    fun loadMore(context: Context, sort: FeedSort, onError: (String) -> Unit) {
+        syncAccount(context)
+        val feed = feed(sort)
+        if (!feed.loading) fetch(context, feed, more = feed.cursor != null, withProfile = false, onError)
+    }
+
+    /** After a post, a deletion or a ban: every list is out of date. */
+    fun changed(context: Context, sort: FeedSort, onError: (String) -> Unit) {
+        feeds.values.forEach { it.stale = true }
+        refresh(context, sort, onError)
     }
 
     /** Re-reads only the profile, which can go out of date (a new day resets the counter). */
@@ -66,24 +103,85 @@ object CommunityCache {
         }
     }
 
-    private fun fetch(context: Context, before: Long?, onError: (String) -> Unit) {
-        val id = ++request
-        owner = account(context)
-        loading = true
+    /**
+     * Shows the new state at once and sends it. Taps made while a request is on
+     * its way are sent after it, so the server ends up with the last one.
+     */
+    fun setLike(context: Context, post: CommunityPost, like: Boolean, onError: (String) -> Unit) {
+        val id = post.id
+        val sender = owner
+        edit(id) { it.withLike(like) }
+        val running = id in wanted
+        wanted[id] = like
+        if (running) return
         scope.launch {
-            val result = Community.feed(context, before)
-            val profile = if (before == null && SupabaseAuth.isSignedIn(context)) Community.me(context) else null
-            if (id != request) return@launch
+            var confirmed = post.liked
+            var count: Int? = null
+            while (true) {
+                val next = wanted[id] ?: break
+                if (next == confirmed) break
+                val result = Community.like(context, id, next)
+                val likes = result.value
+                if (likes == null) {
+                    onError(result.error.orEmpty())
+                    if (result.error == "not_found") remove(id)
+                    break
+                }
+                confirmed = next
+                count = likes
+            }
+            if (owner != sender) return@launch
+            wanted.remove(id)
+            edit(id) { current -> current.withLike(confirmed).let { it.copy(likes = count ?: it.likes) } }
+            // The order of "most liked" changed; it is re-read when next shown.
+            feed(FeedSort.TOP).stale = true
+        }
+    }
+
+    private fun CommunityPost.withLike(like: Boolean): CommunityPost =
+        if (liked == like) this
+        else copy(liked = like, likes = (likes + if (like) 1 else -1).coerceAtLeast(0))
+
+    private fun edit(id: Long, change: (CommunityPost) -> CommunityPost) {
+        feeds.values.forEach { feed ->
+            feed.posts = feed.posts.map { if (it.id == id) change(it) else it }
+        }
+    }
+
+    private fun remove(id: Long) {
+        feeds.values.forEach { feed -> feed.posts = feed.posts.filterNot { it.id == id } }
+    }
+
+    private fun fetch(
+        context: Context,
+        feed: Feed,
+        more: Boolean,
+        withProfile: Boolean,
+        onError: (String) -> Unit,
+    ) {
+        val id = ++feed.request
+        val cursor = if (more) feed.cursor else null
+        feed.loading = true
+        if (!more) feed.stale = false
+        scope.launch {
+            val result = Community.feed(context, feed.sort.key, cursor)
+            val profile =
+                if (withProfile && SupabaseAuth.isSignedIn(context)) Community.me(context) else null
+            if (id != feed.request) return@launch
             val page = result.value
             if (page == null) {
+                if (!more) feed.stale = true
                 onError(result.error.orEmpty())
             } else {
-                posts = if (before == null) page else posts + page
-                hasMore = page.size == PAGE_SIZE
-                loaded = true
+                // Likes move posts between pages, and the list must not repeat an id.
+                feed.posts = if (more) (feed.posts + page).distinctBy { it.id } else page
+                feed.cursor = page.lastOrNull()?.let { CommunityCursor(it.id, it.likes) }
+                    ?: cursor
+                feed.hasMore = page.size == PAGE_SIZE
+                feed.loaded = true
             }
             if (profile != null) me = profile
-            loading = false
+            feed.loading = false
         }
     }
 }

@@ -2,6 +2,11 @@ package com.kodastream.app.ui.community
 
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -12,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -21,22 +27,31 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +65,7 @@ import com.kodastream.app.data.Community
 import com.kodastream.app.data.CommunityCache
 import com.kodastream.app.data.CommunityMedia
 import com.kodastream.app.data.CommunityPost
+import com.kodastream.app.data.FeedSort
 import com.kodastream.app.data.SupabaseAuth
 import com.kodastream.app.ui.components.SearchField
 import kotlinx.coroutines.NonCancellable
@@ -70,6 +86,8 @@ private fun errorText(code: String): Int = when (code) {
     "link_not_allowed" -> R.string.community_link
     "username_taken" -> R.string.community_name_taken
     "username_invalid" -> R.string.community_name_invalid
+    "own_post" -> R.string.community_own_post
+    "not_found" -> R.string.community_gone
     else -> R.string.community_error
 }
 
@@ -83,19 +101,35 @@ fun CommunityScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var sort by rememberSaveable { mutableStateOf(FeedSort.NEWEST) }
     // Cached in memory: coming back to this tab shows the feed without a request.
-    val posts = CommunityCache.posts
+    val feed = CommunityCache.feed(sort)
+    val posts = feed.posts
     val me = CommunityCache.me
-    val loading = CommunityCache.loading
-    val hasMore = CommunityCache.hasMore
+    val loading = feed.loading
+    val hasMore = feed.hasMore
+    // One scroll position for each order.
+    val newestState = rememberLazyListState()
+    val topState = rememberLazyListState()
     var composing by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<Pair<Action, CommunityPost>?>(null) }
 
     val onError: (String) -> Unit = { context.toast(errorText(it)) }
-    fun reload() = CommunityCache.refresh(context, onError)
+    fun reload() = CommunityCache.refresh(context, sort, onError)
 
-    LaunchedEffect(Unit) { CommunityCache.open(context, onError) }
+    LaunchedEffect(sort) { CommunityCache.open(context, sort, onError) }
+
+    fun like(post: CommunityPost) {
+        when {
+            !SupabaseAuth.isSignedIn(context) -> {
+                context.toast(R.string.community_sign_in)
+                onOpenAccount()
+            }
+            post.mine && !post.liked -> context.toast(R.string.community_own_post)
+            else -> CommunityCache.setLike(context, post, !post.liked, onError)
+        }
+    }
 
     fun add() {
         val current = me
@@ -120,6 +154,7 @@ fun CommunityScreen(
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
+            state = if (sort == FeedSort.TOP) topState else newestState,
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -142,8 +177,24 @@ fun CommunityScreen(
                     }
                 }
             }
-            if (!loading && posts.isEmpty()) {
-                item { Text(stringResource(R.string.community_empty)) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SortChip(R.string.community_sort_new, Icons.Rounded.Schedule, sort == FeedSort.NEWEST) {
+                        sort = FeedSort.NEWEST
+                    }
+                    SortChip(R.string.community_sort_top, Icons.Rounded.Favorite, sort == FeedSort.TOP) {
+                        sort = FeedSort.TOP
+                    }
+                }
+            }
+            if (feed.loaded && !loading && posts.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(
+                            if (sort == FeedSort.TOP) R.string.community_top_empty else R.string.community_empty,
+                        ),
+                    )
+                }
             }
             items(posts, key = { it.id }) { post ->
                 PostCard(
@@ -151,13 +202,14 @@ fun CommunityScreen(
                     admin = me?.admin == true,
                     onOpen = { onSearchTitle(post.title) },
                     onAction = { pending = it to post },
+                    onLike = { like(post) },
                 )
             }
             if (loading) {
                 item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             } else if (hasMore) {
                 item {
-                    TextButton(onClick = { CommunityCache.loadMore(context, onError) }) {
+                    TextButton(onClick = { CommunityCache.loadMore(context, sort, onError) }) {
                         Text(stringResource(R.string.community_more))
                     }
                 }
@@ -196,7 +248,9 @@ fun CommunityScreen(
             onPosted = {
                 composing = false
                 context.toast(R.string.community_posted)
-                reload()
+                // A new post has no likes yet, so show it where it can be seen.
+                sort = FeedSort.NEWEST
+                CommunityCache.changed(context, FeedSort.NEWEST, onError)
             },
         )
     }
@@ -220,7 +274,7 @@ fun CommunityScreen(
                             Action.BAN -> Community.ban(context, post.id)
                         }
                         context.toast(error?.let(::errorText) ?: R.string.community_done)
-                        if (error == null && action != Action.REPORT) reload()
+                        if (error == null && action != Action.REPORT) CommunityCache.changed(context, sort, onError)
                     }
                 }) { Text(stringResource(R.string.community_confirm)) }
             },
@@ -250,7 +304,13 @@ private fun typeLabel(type: String): String =
     stringResource(if (type == "movie") R.string.community_movie else R.string.community_series)
 
 @Composable
-private fun PostCard(post: CommunityPost, admin: Boolean, onOpen: () -> Unit, onAction: (Action) -> Unit) {
+private fun PostCard(
+    post: CommunityPost,
+    admin: Boolean,
+    onOpen: () -> Unit,
+    onAction: (Action) -> Unit,
+    onLike: () -> Unit,
+) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Poster(post.posterPath, 92)
@@ -258,12 +318,15 @@ private fun PostCard(post: CommunityPost, admin: Boolean, onOpen: () -> Unit, on
                 Text(post.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("${typeLabel(post.type)} ${post.year}", style = MaterialTheme.typography.labelMedium)
                 if (post.note.isNotEmpty()) Text(post.note, Modifier.padding(top = 6.dp))
-                Text(
-                    "${post.username} • ${post.createdAt}",
-                    Modifier.padding(top = 6.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${post.username} • ${post.createdAt}",
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    LikeButton(liked = post.liked, count = post.likes, onClick = onLike)
+                }
                 Row {
                     if (post.mine || admin) {
                         TextButton(onClick = { onAction(Action.DELETE) }) { Text(stringResource(R.string.community_delete)) }
@@ -277,6 +340,62 @@ private fun PostCard(post: CommunityPost, admin: Boolean, onOpen: () -> Unit, on
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SortChip(label: Int, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(stringResource(label)) },
+        leadingIcon = { Icon(icon, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+    )
+}
+
+private val LikeRed = Color(0xFFE53935)
+
+/** A heart that pops as it turns red. Nothing animates when a liked post scrolls into view. */
+@Composable
+private fun LikeButton(liked: Boolean, count: Int, onClick: () -> Unit) {
+    val scale = remember { Animatable(1f) }
+    var wasLiked by remember { mutableStateOf(liked) }
+    LaunchedEffect(liked) {
+        val pop = liked && !wasLiked
+        wasLiked = liked
+        scale.snapTo(1f)
+        if (pop) {
+            scale.animateTo(1.4f, tween(durationMillis = 120))
+            scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+        }
+    }
+    val tint by animateColorAsState(
+        if (liked) LikeRed else MaterialTheme.colorScheme.onSurfaceVariant,
+        label = "likeTint",
+    )
+    val description = stringResource(R.string.community_like)
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .toggleable(value = liked, role = Role.Switch, onValueChange = { onClick() })
+            .semantics { contentDescription = description }
+            .heightIn(min = 40.dp)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier
+                .size(22.dp)
+                .graphicsLayer {
+                    scaleX = scale.value
+                    scaleY = scale.value
+                },
+        )
+        if (count > 0) Text("$count", style = MaterialTheme.typography.labelLarge, color = tint)
     }
 }
 

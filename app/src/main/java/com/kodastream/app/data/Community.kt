@@ -24,7 +24,12 @@ data class CommunityPost(
     val username: String,
     val mine: Boolean,
     val createdAt: String,
+    val likes: Int = 0,
+    val liked: Boolean = false,
 )
+
+/** The last post of a page; "most liked" pages also need its like count. */
+data class CommunityCursor(val id: Long, val likes: Int)
 
 /** [error] is the server's error code, "network" or "not_signed_in". */
 class CommunityResult<T>(val value: T? = null, val error: String? = null)
@@ -64,9 +69,13 @@ object Community {
         )
     }
 
-    suspend fun feed(context: Context, before: Long? = null): CommunityResult<List<CommunityPost>> {
-        val body = JSONObject()
-        if (before != null) body.put("p_before", before)
+    suspend fun feed(
+        context: Context,
+        sort: String,
+        cursor: CommunityCursor? = null,
+    ): CommunityResult<List<CommunityPost>> {
+        val body = JSONObject().put("p_sort", sort)
+        if (cursor != null) body.put("p_before", cursor.id).put("p_before_likes", cursor.likes)
         val result = call(context, "/rest/v1/rpc/community_feed", body, needsAccount = false)
         val reply = result.value ?: return CommunityResult(error = result.error)
         val array = runCatching { JSONArray(reply.raw) }.getOrNull()
@@ -84,6 +93,8 @@ object Community {
                     username = item.text("username"),
                     mine = item.optBoolean("mine"),
                     createdAt = item.text("created_at").take(10),
+                    likes = item.optInt("likes"),
+                    liked = item.optBoolean("liked"),
                 )
             },
         )
@@ -115,6 +126,14 @@ object Community {
             .put("media_type", media.type)
             .put("note", note)
         return call(context, "/functions/v1/community", body).error
+    }
+
+    /** Sends the wanted state; the answer is the post's like count. */
+    suspend fun like(context: Context, id: Long, like: Boolean): CommunityResult<Int> {
+        val result = rpc(context, "community_like", JSONObject().put("p_id", id).put("p_like", like))
+        val json = result.value?.json ?: return CommunityResult(error = result.error)
+        if (!json.has("likes")) return CommunityResult(error = "server_error")
+        return CommunityResult(json.getInt("likes"))
     }
 
     suspend fun setUsername(context: Context, name: String): String? =
