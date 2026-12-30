@@ -117,9 +117,15 @@ object CommunityCache {
             if (owner != user) return@launch
             val fresh = result.value ?: return@launch onError(result.error.orEmpty())
             look = fresh
+            fresh.username?.let { name -> me = me?.copy(username = name) }
             feeds.values.forEach { feed ->
                 feed.posts = feed.posts.map {
-                    if (it.mine) it.copy(avatar = fresh.avatar, frame = fresh.frame) else it
+                    if (!it.mine) it
+                    else it.copy(
+                        username = fresh.username ?: it.username,
+                        avatar = fresh.avatar,
+                        frame = fresh.frame,
+                    )
                 }
             }
         }

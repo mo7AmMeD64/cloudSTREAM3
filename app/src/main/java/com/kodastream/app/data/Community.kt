@@ -1,6 +1,7 @@
 package com.kodastream.app.data
 
 import android.content.Context
+import android.util.Base64
 import com.kodastream.app.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
@@ -38,6 +39,10 @@ data class CommunityLook(
     val free: Set<String>,
     val frame: String?,
     val avatar: String?,
+    val username: String? = null,
+    /** Changes still allowed this week; the server enforces them. */
+    val avatarLeft: Int = 0,
+    val nameLeft: Int = 0,
 ) {
     fun canUse(frameId: String): Boolean = unlocked || frameId in free
 }
@@ -166,6 +171,9 @@ object Community {
                 free = List(free.length()) { free.getString(it) }.toSet(),
                 frame = json.text("frame").ifEmpty { null },
                 avatar = json.text("avatar").ifEmpty { null },
+                username = json.text("username").ifEmpty { null },
+                avatarLeft = json.optInt("avatar_left"),
+                nameLeft = json.optInt("name_left"),
             ),
         )
     }
@@ -184,23 +192,20 @@ object Community {
     suspend fun setFrame(context: Context, frameId: String?): String =
         status(context, "community_set_frame", JSONObject().put("p_frame", frameId ?: JSONObject.NULL))
 
-    /** [jpeg] is already cropped and small. */
-    suspend fun setAvatar(context: Context, jpeg: ByteArray): String {
-        val token = SupabaseAuth.accessToken(context) ?: return "not_signed_in"
-        val user = SupabaseAuth.userId(context) ?: return "not_signed_in"
-        val reply = SupabaseHttp.upload("/storage/v1/object/avatars/$user.jpg", jpeg, "image/jpeg", token)
-        if (!reply.ok) return if (reply.code == 0) "network" else "server_error"
-        return status(context, "community_set_avatar", JSONObject().put("p_has", true))
+    private suspend fun function(context: Context, body: JSONObject): String {
+        val result = call(context, "/functions/v1/community", body)
+        val json = result.value?.json ?: return result.error.orEmpty()
+        return json.text("status")
     }
 
-    suspend fun removeAvatar(context: Context): String {
-        val answer = status(context, "community_set_avatar", JSONObject().put("p_has", false))
-        if (answer != "ok") return answer
-        val token = SupabaseAuth.accessToken(context) ?: return "not_signed_in"
-        val user = SupabaseAuth.userId(context) ?: return "not_signed_in"
-        SupabaseHttp.send("DELETE", "/storage/v1/object/avatars/$user.jpg", bearer = token)
-        return answer
-    }
+    /** [jpeg] is already cropped and small. */
+    suspend fun setAvatar(context: Context, jpeg: ByteArray): String = function(
+        context,
+        JSONObject().put("action", "avatar").put("image", Base64.encodeToString(jpeg, Base64.NO_WRAP)),
+    )
+
+    suspend fun removeAvatar(context: Context): String =
+        function(context, JSONObject().put("action", "remove_avatar"))
 
     suspend fun setUsername(context: Context, name: String): String? =
         rpc(context, "community_set_username", JSONObject().put("p_username", name)).error

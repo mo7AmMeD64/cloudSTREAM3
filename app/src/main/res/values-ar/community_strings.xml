@@ -20,7 +20,7 @@
     <string name="community_series">مسلسل</string>
     <string name="community_rules_title">قواعد النشر</string>
     <string name="community_rules">• يمنع أي محتوى إباحي أو طائفي.\n• يمنع السب والإساءة والتحريض.\n• تمنع الروابط والإعلانات.\n• توصيتان فقط في اليوم.\n\nالمخالف يُحظر نهائياً.</string>
-    <string name="community_name">اسم المستخدم (يظهر للجميع ولا يتغير)</string>
+    <string name="community_name">اسم المستخدم (يظهر للجميع)</string>
     <string name="community_accept">أوافق على القواعد</string>
     <string name="community_search">ابحث عن فيلم أو مسلسل أو أنمي</string>
     <string name="community_note">لماذا تنصح به؟ (اختياري)</string>
@@ -49,7 +49,7 @@
     <string name="look_title">صورتي وإطاري</string>
     <string name="look_summary">تظهر على توصياتك</string>
     <string name="look_pick">اختر صورة</string>
-    <string name="look_use_account">استخدم صورة حسابي</string>
+    <string name="look_use_account">استخدم الصورة المحفوظة على الجهاز</string>
     <string name="look_remove">حذف الصورة</string>
     <string name="look_no_frame">بدون إطار</string>
     <string name="look_code">رمز القسيمة</string>
@@ -67,4 +67,11 @@
     <string name="frame_sakura">ساكورا</string>
     <string name="frame_redcat">القلنسوة الحمراء</string>
     <string name="frame_wolf">الذئب الأبيض</string>
+    <string name="look_name">اسم المستخدم</string>
+    <string name="look_save">حفظ</string>
+    <string name="look_edit">تعديل</string>
+    <string name="look_create_name">أنشئ اسم المستخدم</string>
+    <string name="look_left">المتبقي هذا الأسبوع: %1$d</string>
+    <string name="look_avatar_limit">يمكنك تغيير الصورة مرتين في الأسبوع</string>
+    <string name="look_name_limit">يمكنك تغيير الاسم مرتين في الأسبوع</string>
 </resources>

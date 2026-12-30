@@ -20,7 +20,7 @@
     <string name="community_series">Series</string>
     <string name="community_rules_title">Posting rules</string>
     <string name="community_rules">• No pornographic or sectarian content.\n• No insults, abuse or incitement.\n• No links or ads.\n• Two recommendations per day.\n\nViolators are banned permanently.</string>
-    <string name="community_name">Username (public and permanent)</string>
+    <string name="community_name">Username (public)</string>
     <string name="community_accept">I accept the rules</string>
     <string name="community_search">Search a movie, series or anime</string>
     <string name="community_note">Why do you recommend it? (optional)</string>
@@ -49,7 +49,7 @@
     <string name="look_title">My picture and frame</string>
     <string name="look_summary">Shown on your recommendations</string>
     <string name="look_pick">Choose picture</string>
-    <string name="look_use_account">Use my account picture</string>
+    <string name="look_use_account">Use the picture saved on this device</string>
     <string name="look_remove">Remove picture</string>
     <string name="look_no_frame">No frame</string>
     <string name="look_code">Coupon code</string>
@@ -67,4 +67,11 @@
     <string name="frame_sakura">Sakura</string>
     <string name="frame_redcat">Red hood</string>
     <string name="frame_wolf">White wolf</string>
+    <string name="look_name">Username</string>
+    <string name="look_save">Save</string>
+    <string name="look_edit">Edit</string>
+    <string name="look_create_name">Choose a username</string>
+    <string name="look_left">Changes left this week: %1$d</string>
+    <string name="look_avatar_limit">You can change the picture twice a week</string>
+    <string name="look_name_limit">You can change the name twice a week</string>
 </resources>

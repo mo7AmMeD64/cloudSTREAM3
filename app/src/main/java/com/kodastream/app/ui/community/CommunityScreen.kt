@@ -88,6 +88,7 @@ internal fun errorText(code: String): Int = when (code) {
     "username_invalid" -> R.string.community_name_invalid
     "own_post" -> R.string.community_own_post
     "not_found" -> R.string.community_gone
+    "name_limit" -> R.string.look_name_limit
     else -> R.string.community_error
 }
 
@@ -206,7 +207,7 @@ fun CommunityScreen(
             }
             item {
                 LookCard(
-                    name = me?.username.orEmpty(),
+                    name = look?.username ?: me?.username.orEmpty(),
                     avatarUrl = Community.avatarUrl(look?.avatar),
                     frameId = look?.frame,
                     onClick = ::openLook,
@@ -483,7 +484,7 @@ private fun LikeButton(liked: Boolean, count: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RulesDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
+internal fun RulesDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
     val context = LocalContext.current
     var name by remember { mutableStateOf(AppPrefs.profileName(context).take(20)) }
     var accepted by remember { mutableStateOf(false) }

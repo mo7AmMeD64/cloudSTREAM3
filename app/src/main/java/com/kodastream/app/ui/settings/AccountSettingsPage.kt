@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.net.Uri
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,6 +61,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,6 +92,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.kodastream.app.data.Community
+import com.kodastream.app.data.CommunityCache
+import com.kodastream.app.data.CommunityLook
+import com.kodastream.app.ui.community.FramedAvatar
+import com.kodastream.app.ui.community.LookDialog
+import com.kodastream.app.ui.community.RulesDialog
+import com.kodastream.app.ui.community.errorText
 import com.kodastream.app.R
 import com.kodastream.app.data.AppPrefs
 import com.kodastream.app.data.AuthError
@@ -137,6 +146,14 @@ internal fun AccountSettingsPage(onBack: () -> Unit) {
     var code by remember { mutableStateOf("") }
     var codeAttempts by remember { mutableStateOf(0) }
     var resendAllowedAt by remember { mutableStateOf(0L) }
+
+    // Signed in, the name, picture and frame are the ones the community shows.
+    var styling by remember { mutableStateOf(false) }
+    var naming by remember { mutableStateOf(false) }
+    val identity = CommunityCache.look.takeIf { account != null }
+    LaunchedEffect(account) {
+        if (account != null) CommunityCache.loadLook(context) {}
+    }
 
     val pickAvatar = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
@@ -382,6 +399,27 @@ internal fun AccountSettingsPage(onBack: () -> Unit) {
         }
     }
 
+    if (naming) {
+        RulesDialog(
+            onDismiss = { naming = false },
+            onSave = { username ->
+                scope.launch {
+                    val failure = Community.setUsername(context, username)
+                    if (failure != null) {
+                        Toast.makeText(context, errorText(failure), Toast.LENGTH_LONG).show()
+                    } else {
+                        naming = false
+                        CommunityCache.loadLook(context) {}
+                        styling = true
+                    }
+                }
+            },
+        )
+    }
+    if (styling) {
+        LookDialog(name = identity?.username.orEmpty(), onDismiss = { styling = false })
+    }
+
     SettingsPageScaffold(
         title = stringResource(R.string.settings_account),
         onBack = onBack,
@@ -414,6 +452,10 @@ internal fun AccountSettingsPage(onBack: () -> Unit) {
                         }
                     },
                     onBannerSize = { bannerSize = it },
+                    identity = identity,
+                    onEditIdentity = {
+                        if (identity?.username == null) naming = true else styling = true
+                    },
                     name = name,
                     onNameChange = {
                         if (it.length <= 40) {
@@ -700,6 +742,8 @@ private fun ProfileCard(
     onPickBanner: () -> Unit,
     onRemoveBanner: () -> Unit,
     onBannerSize: (IntSize) -> Unit,
+    identity: CommunityLook?,
+    onEditIdentity: () -> Unit,
     name: String,
     onNameChange: (String) -> Unit,
 ) {
@@ -788,18 +832,49 @@ private fun ProfileCard(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(16.dp),
+                        .padding(if (identity == null) 16.dp else 8.dp),
                 ) {
-                    Avatar(path = avatar, onClick = onPickPhoto)
+                    if (identity == null) {
+                        Avatar(path = avatar, onClick = onPickPhoto)
+                    } else {
+                        FramedAvatar(
+                            avatarUrl = Community.avatarUrl(identity.avatar),
+                            name = identity.username.orEmpty(),
+                            frameId = identity.frame,
+                            size = 112.dp,
+                            modifier = Modifier.clickable(onClick = onEditIdentity),
+                        )
+                    }
                 }
             }
-            AuthField(
-                value = name,
-                onValueChange = onNameChange,
-                label = stringResource(R.string.account_name),
-                supporting = stringResource(R.string.account_name_hint),
-                modifier = Modifier.padding(16.dp),
-            )
+            if (identity == null) {
+                AuthField(
+                    value = name,
+                    onValueChange = onNameChange,
+                    label = stringResource(R.string.account_name),
+                    supporting = stringResource(R.string.account_name_hint),
+                    modifier = Modifier.padding(16.dp),
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = identity.username.orEmpty(),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(onClick = onEditIdentity) {
+                        Text(
+                            stringResource(
+                                if (identity.username == null) R.string.look_create_name else R.string.look_edit,
+                            ),
+                        )
+                    }
+                }
+            }
         }
     }
 }

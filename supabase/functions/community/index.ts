@@ -67,6 +67,28 @@ Deno.serve(async (req) => {
       });
       return error ? reply({ message: error.message }, 400) : reply({ ok: true });
     }
+    // Pictures are stored here only, so the weekly limit cannot be skipped.
+    if (body.action === "avatar") {
+      const data = String(body.image ?? "");
+      if (!data || data.length > 280_000) return reply({ message: "invalid" }, 400);
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+      if (!jpeg || bytes.length > 204_800) return reply({ message: "invalid" }, 400);
+      const { data: claim, error } = await db.rpc("community_claim_avatar", { p_user: user.id });
+      if (error) return reply({ message: "server_error" }, 500);
+      if (claim.status !== "ok") return reply({ status: claim.status });
+      // One file per account: the new picture replaces the old one.
+      const upload = await db.storage.from("avatars")
+        .upload(`${user.id}.jpg`, bytes, { contentType: "image/jpeg", upsert: true });
+      await db.rpc("community_finish_avatar", { p_user: user.id, p_claim: claim.claim, p_ok: !upload.error });
+      return upload.error ? reply({ message: "server_error" }, 500) : reply({ status: "ok" });
+    }
+
+    if (body.action === "remove_avatar") {
+      await db.rpc("community_clear_avatar", { p_user: user.id });
+      await db.storage.from("avatars").remove([`${user.id}.jpg`]);
+      return reply({ status: "ok" });
+    }
     return reply({ message: "invalid" }, 400);
   } catch {
     return reply({ message: "server_error" }, 500);

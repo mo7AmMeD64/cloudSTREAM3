@@ -53,6 +53,7 @@ private fun statusText(status: String): Int = when (status) {
     "too_many" -> R.string.look_too_many
     "used_up" -> R.string.look_used_up
     "bad_image" -> R.string.look_bad_image
+    "avatar_limit" -> R.string.look_avatar_limit
     else -> errorText(status)
 }
 
@@ -89,6 +90,8 @@ internal fun LookDialog(name: String, onDismiss: () -> Unit) {
     var message by remember { mutableStateOf<Int?>(null) }
     var code by remember { mutableStateOf("") }
     val accountPicture = remember { AppPrefs.profileAvatar(context) }
+    val username = look?.username ?: name
+    var newName by remember(username) { mutableStateOf(username) }
 
     fun load() = CommunityCache.loadLook(context) { message = errorText(it) }
     LaunchedEffect(Unit) { load() }
@@ -140,8 +143,8 @@ internal fun LookDialog(name: String, onDismiss: () -> Unit) {
                         Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.community_close))
                     }
                 }
-                FramedAvatar(Community.avatarUrl(look?.avatar), name, look?.frame, 180.dp)
-                Text(name, style = MaterialTheme.typography.titleMedium)
+                FramedAvatar(Community.avatarUrl(look?.avatar), username, look?.frame, 180.dp)
+                Text(username, style = MaterialTheme.typography.titleMedium)
 
                 Box(Modifier.fillMaxWidth().height(4.dp)) {
                     if (busy || (look == null && message == null)) {
@@ -165,18 +168,41 @@ internal fun LookDialog(name: String, onDismiss: () -> Unit) {
                         }) { Text(stringResource(R.string.retry)) }
                     }
                 } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = newName,
+                            onValueChange = { newName = it.take(20) },
+                            label = { Text(stringResource(R.string.look_name)) },
+                            supportingText = { Text(stringResource(R.string.look_left, look.nameLeft)) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Button(
+                            onClick = { send { Community.setUsername(context, newName) ?: "ok" } },
+                            enabled = !busy && look.nameLeft > 0 && newName.trim().length >= 3 &&
+                                newName.trim() != username,
+                        ) { Text(stringResource(R.string.look_save)) }
+                    }
+
                     Button(
                         onClick = {
                             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
-                        enabled = !busy,
+                        enabled = !busy && look.avatarLeft > 0,
                     ) {
                         Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.look_pick))
                     }
                     if (accountPicture != null) {
-                        TextButton(onClick = { upload(Uri.fromFile(File(accountPicture))) }, enabled = !busy) {
+                        TextButton(
+                            onClick = { upload(Uri.fromFile(File(accountPicture))) },
+                            enabled = !busy && look.avatarLeft > 0,
+                        ) {
                             Text(stringResource(R.string.look_use_account))
                         }
                     }
@@ -185,6 +211,12 @@ internal fun LookDialog(name: String, onDismiss: () -> Unit) {
                             Text(stringResource(R.string.look_remove))
                         }
                     }
+
+                    Text(
+                        stringResource(R.string.look_left, look.avatarLeft),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
 
                     if (look.unlocked) {
                         Text(stringResource(R.string.look_unlocked), style = MaterialTheme.typography.labelLarge)
@@ -217,7 +249,7 @@ internal fun LookDialog(name: String, onDismiss: () -> Unit) {
                                 FrameCell(
                                     frame = frame,
                                     avatarUrl = Community.avatarUrl(look.avatar),
-                                    userName = name,
+                                    userName = username,
                                     selected = look.frame == frame?.id,
                                     locked = locked,
                                     modifier = Modifier.weight(1f),
