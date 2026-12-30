@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kodastream.app.R
+import com.kodastream.app.ui.history.HistoryScreen
 import com.kodastream.app.data.AppEvents
 import com.kodastream.app.data.AppPrefs
 import com.kodastream.app.data.CategoryResult
@@ -95,12 +96,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** The shelves the library keeps. */
-enum class LibrarySection { FAVORITES, WATCHLIST, DOWNLOADS }
+enum class LibrarySection { FAVORITES, WATCHLIST, HISTORY, DOWNLOADS }
 
 /** Tabs in display order with their labels, so an index and a count cannot disagree. */
 private val LIBRARY_TABS = listOf(
     LibrarySection.FAVORITES to R.string.library_favorites,
     LibrarySection.WATCHLIST to R.string.library_watchlist,
+    LibrarySection.HISTORY to R.string.nav_history,
     LibrarySection.DOWNLOADS to R.string.nav_downloads,
 )
 
@@ -329,7 +331,11 @@ fun LibraryScreen(
                         LIBRARY_TABS.forEach { (tab, label) ->
                             FilterChip(
                                 selected = section == tab,
-                                onClick = { section = tab },
+                                onClick = {
+                                    section = tab
+                                    // History has its own size button on the same setting.
+                                    posterStep = AppPrefs.posterSizeStep(context)
+                                },
                                 label = {
                                     Text(
                                         text = stringResource(label),
@@ -341,7 +347,7 @@ fun LibraryScreen(
                             )
                         }
                     }
-                    if (section != LibrarySection.DOWNLOADS) {
+                    if (section == LibrarySection.FAVORITES || section == LibrarySection.WATCHLIST) {
                         PosterSizeButton(
                             step = posterStep,
                             onStepChange = { step ->
@@ -416,6 +422,18 @@ fun LibraryScreen(
                         )
                     }
                 }
+            }
+
+            if (section == LibrarySection.HISTORY) {
+                Box(Modifier.weight(1f)) {
+                    HistoryScreen(
+                        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                        onOpenItem = onOpenItem,
+                        onResume = onResume,
+                        embedded = true,
+                    )
+                }
+                return@Column
             }
 
             AnimatedVisibility(

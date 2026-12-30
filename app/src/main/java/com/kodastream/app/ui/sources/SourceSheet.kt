@@ -1,6 +1,8 @@
 package com.kodastream.app.ui.sources
 
 import android.app.Application
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,9 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,11 +32,15 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -129,6 +137,20 @@ fun SourceSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     val revision by PluginManager.revision.collectAsState()
+    var pinned by remember { mutableStateOf(AppPrefs.pinnedProviders(context)) }
+    val ordered = remember(providers, pinned) {
+        val byName = providers.associateBy { it.name }
+        pinned.mapNotNull { byName[it] } + providers.filterNot { it.name in pinned }
+    }
+    val listState = rememberLazyListState()
+    val haptics = LocalHapticFeedback.current
+    fun togglePin(name: String) {
+        pinned = if (name in pinned) pinned - name else pinned + name
+        AppPrefs.setPinnedProviders(context, pinned)
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        // Stay at the same place, so a row moved to the top is seen arriving there.
+        listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             Text(
@@ -152,7 +174,13 @@ fun SourceSheet(
                     }
                 }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+                Text(
+                    text = stringResource(R.string.sources_pin_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+                )
+                LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
                     if (showAllSources) {
                         item(key = "all") {
                             SourceRow(
@@ -163,7 +191,7 @@ fun SourceSheet(
                             )
                         }
                     }
-                    items(providers, key = { it.name }) { api ->
+                    items(ordered, key = { it.name }) { api ->
                         // Search can use every provider; Home needs a main page.
                         val canFillHome = showAllSources || api.hasMainPage
                         val settings = remember(revision, api.sourcePlugin) {
@@ -176,6 +204,8 @@ fun SourceSheet(
                             enabled = canFillHome,
                             onSettings = settings?.let { open -> { context.openExtensionSettings(open) } },
                             onClick = { onSelect(api.name) },
+                            pinned = api.name in pinned,
+                            onTogglePin = { togglePin(api.name) },
                         )
                     }
                 }
@@ -184,6 +214,7 @@ fun SourceSheet(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SourceRow(
     name: String,
@@ -193,10 +224,10 @@ private fun SourceRow(
     allSources: Boolean = false,
     onSettings: (() -> Unit)? = null,
     onClick: () -> Unit,
+    pinned: Boolean = false,
+    onTogglePin: (() -> Unit)? = null,
 ) {
     Surface(
-        onClick = onClick,
-        enabled = enabled,
         shape = MaterialTheme.shapes.medium,
         color = if (selected) {
             MaterialTheme.colorScheme.secondaryContainer
@@ -214,7 +245,15 @@ private fun SourceRow(
             .heightIn(min = 56.dp),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                // A row that cannot fill Home can still be pinned.
+                .combinedClickable(
+                    onClick = { if (enabled) onClick() },
+                    onLongClick = onTogglePin,
+                )
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SourceAvatar(
@@ -246,6 +285,14 @@ private fun SourceRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            if (pinned) {
+                Icon(
+                    Icons.Rounded.PushPin,
+                    contentDescription = stringResource(R.string.sources_pinned),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 6.dp).size(18.dp),
+                )
             }
             if (onSettings != null) {
                 IconButton(onClick = onSettings) {

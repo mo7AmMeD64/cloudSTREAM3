@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +18,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -34,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -67,17 +64,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kodastream.app.R
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
@@ -92,17 +81,12 @@ import kotlin.math.sqrt
  * roles: Nuvio's hardcoded glass (#1C1C1E / #F5F5F5) would stay the same in
  * every palette, so the bar would never follow a theme change.
  */
-private val NuvioBarFont = FontFamily(
-    Font(R.font.jetbrains_sans_regular, FontWeight.Normal),
-    Font(R.font.jetbrains_sans_bold, FontWeight.Bold),
-)
-
 /**
  * The Nuvio navigation bar, ported from NuvioMobile's jelly bar: a floating
  * pill whose selection slides between tabs on a critically damped spring,
  * stretches under a drag, and rubber-bands vertically. Tabs can be tapped or
- * dragged; the labels collapse while the content scrolls down and return on
- * the first upward scroll.
+ * dragged; it narrows while the content scrolls down and widens again on
+ * the first upward scroll. Icons only: the names are read by screen readers.
  *
  * The shell picks this bar or the existing Material floating pill; neither
  * style changes the destinations or how they navigate.
@@ -146,12 +130,8 @@ internal fun NuvioNavBar(
     val currentIsRtl by rememberUpdatedState(isRtl)
     val density = LocalDensity.current
     val scale = iconSize.value / 28f
-    val labelHeight = 16.dp * scale
-    // Keep the content from clipping when the icon is enlarged but the
-    // height slider is small.
-    val trackHeight =
-        (expandedHeight.coerceAtLeast(iconSize + labelHeight + 8.dp) - labelHeight) +
-            labelHeight * labelFraction
+    // Icons only: the height slider still applies, and an enlarged icon still fits.
+    val trackHeight = (expandedHeight - 8.dp).coerceAtLeast(iconSize + 16.dp)
     val horizontalPadding = 28.dp + (58.dp - 28.dp) * (1f - labelFraction)
 
     LaunchedEffect(visualSelectedIndex, items.size) {
@@ -258,7 +238,6 @@ internal fun NuvioNavBar(
                         ) {
                             JellyTabRow(
                                 items = items,
-                                labelFraction = labelFraction,
                                 motion = motion,
                                 active = false,
                                 accent = accent,
@@ -282,7 +261,6 @@ internal fun NuvioNavBar(
                             ) {
                                 JellyTabRow(
                                     items = items,
-                                    labelFraction = labelFraction,
                                     motion = motion,
                                     active = true,
                                     accent = accent,
@@ -364,7 +342,6 @@ internal fun rememberNuvioNavBarScrollState(): NuvioNavBarScrollState =
 @Composable
 private fun JellyTabRow(
     items: List<NuvioNavItem>,
-    labelFraction: Float,
     motion: JellyMotion,
     active: Boolean,
     accent: Color,
@@ -372,9 +349,7 @@ private fun JellyTabRow(
     scale: Float,
     modifier: Modifier,
 ) {
-    val color = if (active) accent else muted
     val iconSize = 28.dp * scale
-    val labelHeight = 16.dp * scale
     val iconTint = if (active) accent else muted
     Row(
         modifier = modifier.padding(4.dp).clearAndSetSemantics {},
@@ -389,43 +364,16 @@ private fun JellyTabRow(
                 },
                 contentAlignment = Alignment.Center,
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(
-                        Modifier.size(iconSize).graphicsLayer {
-                            translationY = 2.dp.toPx() * scale * labelFraction
-                        }
-                    ) {
-                        if (item.iconRes != 0) {
-                            Icon(
-                                painter = painterResource(item.iconRes),
-                                contentDescription = null,
-                                modifier = Modifier.size(iconSize),
-                                tint = iconTint,
-                            )
-                        } else {
-                            Icon(item.icon, null, Modifier.size(iconSize), tint = iconTint)
-                        }
-                    }
-                    Box(
-                        Modifier.height(labelHeight * labelFraction)
-                            .fillMaxWidth()
-                            .clipToBounds()
-                            .alpha(labelFraction)
-                    ) {
-                        Text(
-                            text = item.label,
-                            color = color,
-                            style = TextStyle(
-                                fontFamily = NuvioBarFont,
-                                fontSize = 13.sp * scale,
-                                lineHeight = 16.sp * scale,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                textAlign = TextAlign.Center,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                Box(Modifier.size(iconSize)) {
+                    if (item.iconRes != 0) {
+                        Icon(
+                            painter = painterResource(item.iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(iconSize),
+                            tint = iconTint,
                         )
+                    } else {
+                        Icon(item.icon, null, Modifier.size(iconSize), tint = iconTint)
                     }
                 }
             }

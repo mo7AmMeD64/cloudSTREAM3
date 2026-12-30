@@ -96,6 +96,8 @@ fun HistoryScreen(
     contentPadding: PaddingValues,
     onOpenItem: (DetailsArgs) -> Unit,
     onResume: (PlayerArgs) -> Unit,
+    /** Shown under the library's own chips, which already name it. */
+    embedded: Boolean = false,
 ) {
     val context = LocalContext.current
     var history by remember { mutableStateOf(HistoryStore.current(context)) }
@@ -124,12 +126,16 @@ fun HistoryScreen(
                     .padding(start = 16.dp, end = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.nav_history),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f),
-                )
+                if (embedded) {
+                    Spacer(Modifier.weight(1f))
+                } else {
+                    Text(
+                        text = stringResource(R.string.nav_history),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 if (history.isNotEmpty()) {
                     PosterSizeButton(
                         step = posterStep,

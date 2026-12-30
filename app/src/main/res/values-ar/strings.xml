@@ -40,7 +40,7 @@
 
     <!-- الرئيسية -->
     <string name="home_empty_title">لا توجد إضافات بعد</string>
-    <string name="home_empty_hint">أضف مستودعاً من تبويب الإضافات وثبّت مزوّداً ليظهر المحتوى هنا.</string>
+    <string name="home_empty_hint">أضف مستودعاً من الإعدادات ← الإضافات وثبّت مزوّداً ليظهر المحتوى هنا.</string>
     <string name="home_view_details">عرض التفاصيل</string>
 
     <!-- البحث -->
@@ -917,7 +917,7 @@
     <string name="settings_cat_appearance_summary">السمة والألوان والتخطيط</string>
     <string name="settings_cat_downloads_summary">المكان والشبكة والحدود</string>
     <string name="settings_cat_privacy_summary">سجل المشاهدة وسجل البحث</string>
-    <string name="settings_cat_extensions_summary">تحديث إضافات الفيديو</string>
+    <string name="settings_cat_extensions_summary">تثبيت الإضافات وتحديثها</string>
     <string name="settings_cat_manga_summary">قسم المانغا والقارئ والبيانات</string>
     <string name="settings_cat_about_summary">الإصدار والروابط والدعم</string>
     <string name="settings_group_general">عام</string>
@@ -1165,4 +1165,6 @@
     <string name="skip_type_intro">المقدمة</string>
     <string name="skip_type_preview">المعاينة</string>
     <string name="skip_type_format" formatted="true">تخطي %s</string>
+    <string name="sources_pin_hint">اضغط مطولاً على إضافة لتثبيتها في الأعلى</string>
+    <string name="sources_pinned">مثبتة</string>
 </resources>

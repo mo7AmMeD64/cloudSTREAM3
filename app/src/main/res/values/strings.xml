@@ -43,7 +43,7 @@
 
     <!-- Home -->
     <string name="home_empty_title">No extensions yet</string>
-    <string name="home_empty_hint">Add a repository in the Extensions tab and install a provider to see content here.</string>
+    <string name="home_empty_hint">Add a repository in Settings → Extensions and install a provider to see content here.</string>
     <string name="home_view_details">View Details</string>
 
     <!-- Search -->
@@ -1062,7 +1062,7 @@
     <string name="settings_cat_appearance_summary">Theme, colors and layout</string>
     <string name="settings_cat_downloads_summary">Location, network and limits</string>
     <string name="settings_cat_privacy_summary">Watch history and search history</string>
-    <string name="settings_cat_extensions_summary">Video extension updates</string>
+    <string name="settings_cat_extensions_summary">Install and update extensions</string>
     <string name="settings_cat_manga_summary">Manga section, reader and data</string>
     <string name="settings_cat_about_summary">Version, links and support</string>
     <string name="settings_group_general">General</string>
@@ -1262,4 +1262,6 @@
     <string name="player_preferred_audio_lang_summary">Default language track when multiple are available</string>
     <string name="player_subtitles_style">Subtitle appearance</string>
     <string name="player_subtitles_style_summary">Customize subtitle font, size, colors, and background</string>
+    <string name="sources_pin_hint">Long press an extension to pin it to the top</string>
+    <string name="sources_pinned">Pinned</string>
 </resources>

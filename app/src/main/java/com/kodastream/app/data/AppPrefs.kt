@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 object AppPrefs {
     private const val PREFS = "kodastream_prefs"
     private const val KEY_PROVIDER = "selected_provider"
+    private const val KEY_PINNED_PROVIDERS = "pinned_providers"
     private const val KEY_AUTO_UPDATE = "auto_update_extensions"
     private const val KEY_NAV_POSITION = "nav_position"
     private const val KEY_NAV_BAR_STYLE = "nav_bar_style"
@@ -602,6 +603,14 @@ object AppPrefs {
 
     fun setSelectedProvider(context: Context, name: String?) {
         prefs(context).edit { if (name == null) remove(KEY_PROVIDER) else putString(KEY_PROVIDER, name) }
+    }
+
+    /** Extensions pinned to the top of the source switcher, in the order they were pinned. */
+    fun pinnedProviders(context: Context): List<String> =
+        prefs(context).getString(KEY_PINNED_PROVIDERS, null)?.split('\n')?.filter { it.isNotEmpty() }.orEmpty()
+
+    fun setPinnedProviders(context: Context, names: List<String>) {
+        prefs(context).edit { putString(KEY_PINNED_PROVIDERS, names.joinToString("\n")) }
     }
 
     /**

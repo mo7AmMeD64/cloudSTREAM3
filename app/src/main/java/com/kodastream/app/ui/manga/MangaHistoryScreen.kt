@@ -78,6 +78,8 @@ fun MangaHistoryScreen(
     contentPadding: PaddingValues,
     onOpenDetails: (MangaRef) -> Unit,
     onResume: (MangaRef, chapterUrl: String, page: Int) -> Unit,
+    /** Shown under the library switch, which already names it. */
+    embedded: Boolean = false,
 ) {
     val context = LocalContext.current
     var entries by remember { mutableStateOf(MangaHistoryStore.entries(context)) }
@@ -138,12 +140,16 @@ fun MangaHistoryScreen(
                     .padding(start = 16.dp, end = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.nav_history),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f),
-                )
+                if (embedded) {
+                    Spacer(Modifier.weight(1f))
+                } else {
+                    Text(
+                        text = stringResource(R.string.nav_history),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 if (entries.isNotEmpty()) {
                     PosterSizeButton(
                         step = posterStep,
