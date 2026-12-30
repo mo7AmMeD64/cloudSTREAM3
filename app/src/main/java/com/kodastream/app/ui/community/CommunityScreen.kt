@@ -76,7 +76,7 @@ import kotlinx.coroutines.withContext
 
 private enum class Action { DELETE, REPORT, BAN }
 
-private fun errorText(code: String): Int = when (code) {
+internal fun errorText(code: String): Int = when (code) {
     "network" -> R.string.community_error_network
     "not_signed_in" -> R.string.community_sign_in
     "banned" -> R.string.community_banned
@@ -113,12 +113,36 @@ fun CommunityScreen(
     val topState = rememberLazyListState()
     var composing by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
+    // The username dialog leads to whichever window the user asked for.
+    var namingForLook by remember { mutableStateOf(false) }
+    var styling by remember { mutableStateOf(false) }
+    val look = CommunityCache.look
     var pending by remember { mutableStateOf<Pair<Action, CommunityPost>?>(null) }
 
     val onError: (String) -> Unit = { context.toast(errorText(it)) }
     fun reload() = CommunityCache.refresh(context, sort, onError)
 
     LaunchedEffect(sort) { CommunityCache.open(context, sort, onError) }
+    // Silent: the card simply shows no picture until it can be read.
+    LaunchedEffect(SupabaseAuth.isSignedIn(context)) {
+        if (CommunityCache.look == null) CommunityCache.loadLook(context) {}
+    }
+
+    fun openLook() {
+        val current = me
+        when {
+            !SupabaseAuth.isSignedIn(context) -> {
+                context.toast(R.string.community_sign_in)
+                onOpenAccount()
+            }
+            current == null -> reload()
+            current.username == null -> {
+                namingForLook = true
+                naming = true
+            }
+            else -> styling = true
+        }
+    }
 
     fun like(post: CommunityPost) {
         when {
@@ -139,7 +163,10 @@ fun CommunityScreen(
                 onOpenAccount()
             }
             current == null -> reload()
-            current.username == null && !current.banned -> naming = true
+            current.username == null && !current.banned -> {
+                namingForLook = false
+                naming = true
+            }
             // The cached answer may be old, so ask again before refusing.
             current.banned || current.remaining <= 0 -> CommunityCache.refreshMe(context) { fresh ->
                 when {
@@ -176,6 +203,14 @@ fun CommunityScreen(
                         Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.retry))
                     }
                 }
+            }
+            item {
+                LookCard(
+                    name = me?.username.orEmpty(),
+                    avatarUrl = Community.avatarUrl(look?.avatar),
+                    frameId = look?.frame,
+                    onClick = ::openLook,
+                )
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -235,11 +270,17 @@ fun CommunityScreen(
                         context.toast(errorText(error))
                     } else {
                         naming = false
-                        CommunityCache.refreshMe(context) { composing = (it?.remaining ?: 0) > 0 }
+                        CommunityCache.refreshMe(context) {
+                            if (namingForLook) styling = true else composing = (it?.remaining ?: 0) > 0
+                        }
                     }
                 }
             },
         )
+    }
+
+    if (styling) {
+        LookDialog(name = me?.username.orEmpty(), onDismiss = { styling = false })
     }
 
     if (composing) {
@@ -312,19 +353,34 @@ private fun PostCard(
     onLike: () -> Unit,
 ) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+        Row(
+            Modifier.padding(start = 8.dp, end = 12.dp, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FramedAvatar(Community.avatarUrl(post.avatar), post.username, post.frame, 64.dp)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    post.username,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    post.createdAt,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Poster(post.posterPath, 92)
             Column(Modifier.weight(1f)) {
                 Text(post.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("${typeLabel(post.type)} ${post.year}", style = MaterialTheme.typography.labelMedium)
                 if (post.note.isNotEmpty()) Text(post.note, Modifier.padding(top = 6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "${post.username} • ${post.createdAt}",
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     LikeButton(liked = post.liked, count = post.likes, onClick = onLike)
                 }
                 Row {
@@ -339,6 +395,33 @@ private fun PostCard(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The way to the picture and frames window. */
+@Composable
+private fun LookCard(name: String, avatarUrl: String?, frameId: String?, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            FramedAvatar(avatarUrl, name, frameId, 64.dp)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.look_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.look_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

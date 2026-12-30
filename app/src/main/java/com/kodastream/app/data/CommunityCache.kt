@@ -50,6 +50,10 @@ object CommunityCache {
     var me by mutableStateOf<CommunityMe?>(null)
         private set
 
+    /** The signed-in user's own picture and frame, read once like the rest. */
+    var look by mutableStateOf<CommunityLook?>(null)
+        private set
+
     private var owner: String? = null
 
     /** Likes being sent: post id to the state the user last asked for. */
@@ -66,6 +70,7 @@ object CommunityCache {
         if (user == owner) return
         owner = user
         me = null
+        look = null
         wanted.clear()
         feeds.values.forEach { it.reset() }
     }
@@ -100,6 +105,23 @@ object CommunityCache {
         scope.launch {
             Community.me(context)?.let { me = it }
             then(me)
+        }
+    }
+
+    /** Reads the profile's look again and puts it on the user's cached posts. */
+    fun loadLook(context: Context, onError: (String) -> Unit) {
+        syncAccount(context)
+        val user = owner ?: return
+        scope.launch {
+            val result = Community.look(context)
+            if (owner != user) return@launch
+            val fresh = result.value ?: return@launch onError(result.error.orEmpty())
+            look = fresh
+            feeds.values.forEach { feed ->
+                feed.posts = feed.posts.map {
+                    if (it.mine) it.copy(avatar = fresh.avatar, frame = fresh.frame) else it
+                }
+            }
         }
     }
 

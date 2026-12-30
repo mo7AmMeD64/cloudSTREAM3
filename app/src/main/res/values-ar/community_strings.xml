@@ -46,4 +46,25 @@
     <string name="community_like">إعجاب</string>
     <string name="community_own_post">لا يمكنك الإعجاب بمنشورك</string>
     <string name="community_gone">هذا المنشور لم يعد موجوداً</string>
+    <string name="look_title">صورتي وإطاري</string>
+    <string name="look_summary">تظهر على توصياتك</string>
+    <string name="look_pick">اختر صورة</string>
+    <string name="look_use_account">استخدم صورة حسابي</string>
+    <string name="look_remove">حذف الصورة</string>
+    <string name="look_no_frame">بدون إطار</string>
+    <string name="look_code">رمز القسيمة</string>
+    <string name="look_redeem">تفعيل</string>
+    <string name="look_locked">أدخل رمز القسيمة لفتح هذا الإطار</string>
+    <string name="look_unlocked">كل الإطارات مفتوحة</string>
+    <string name="look_wrong_code">الرمز غير صحيح</string>
+    <string name="look_too_many">محاولات كثيرة، حاول لاحقاً</string>
+    <string name="look_used_up">وصل هذا الرمز إلى حده</string>
+    <string name="look_saved">تم الحفظ</string>
+    <string name="look_bad_image">تعذرت قراءة الصورة</string>
+    <string name="frame_ink">الحبر</string>
+    <string name="frame_lilies">الزنبق الأحمر</string>
+    <string name="frame_thorns">ورد الشوك</string>
+    <string name="frame_sakura">ساكورا</string>
+    <string name="frame_redcat">القلنسوة الحمراء</string>
+    <string name="frame_wolf">الذئب الأبيض</string>
 </resources>
