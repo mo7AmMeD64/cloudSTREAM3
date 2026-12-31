@@ -31,8 +31,16 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -63,8 +71,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,7 +82,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kodastream.app.R
-import com.kodastream.app.ui.history.HistoryScreen
 import com.kodastream.app.data.AppEvents
 import com.kodastream.app.data.AppPrefs
 import com.kodastream.app.data.CategoryResult
@@ -80,6 +89,7 @@ import com.kodastream.app.data.DetailsArgs
 import com.kodastream.app.data.FavoriteCategory
 import com.kodastream.app.data.FavoriteCategoryStore
 import com.kodastream.app.data.FavoriteSelection
+import com.kodastream.app.data.HistoryStore
 import com.kodastream.app.data.LibraryStore
 import com.kodastream.app.data.LibraryStore.LibraryItem
 import com.kodastream.app.data.PlayerArgs
@@ -90,6 +100,9 @@ import com.kodastream.app.ui.components.PosterSizeButton
 import com.kodastream.app.ui.components.SEARCH_FIELD_MIN_ITEMS
 import com.kodastream.app.ui.components.SearchEmptyState
 import com.kodastream.app.ui.components.SearchField
+import com.kodastream.app.ui.components.SectionTab
+import com.kodastream.app.ui.components.SectionTabs
+import com.kodastream.app.ui.history.HistoryScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -98,12 +111,19 @@ import kotlinx.coroutines.launch
 /** The shelves the library keeps. */
 enum class LibrarySection { FAVORITES, WATCHLIST, HISTORY, DOWNLOADS }
 
+private data class LibraryTab(
+    val section: LibrarySection,
+    val label: Int,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+)
+
 /** Tabs in display order with their labels, so an index and a count cannot disagree. */
 private val LIBRARY_TABS = listOf(
-    LibrarySection.FAVORITES to R.string.library_favorites,
-    LibrarySection.WATCHLIST to R.string.library_watchlist,
-    LibrarySection.HISTORY to R.string.nav_history,
-    LibrarySection.DOWNLOADS to R.string.nav_downloads,
+    LibraryTab(LibrarySection.FAVORITES, R.string.library_favorites, Icons.Rounded.FavoriteBorder, Icons.Rounded.Favorite),
+    LibraryTab(LibrarySection.WATCHLIST, R.string.library_tab_watchlist, Icons.Rounded.BookmarkBorder, Icons.Rounded.Bookmark),
+    LibraryTab(LibrarySection.HISTORY, R.string.nav_history, Icons.Rounded.History, Icons.Rounded.History),
+    LibraryTab(LibrarySection.DOWNLOADS, R.string.nav_downloads, Icons.Outlined.Download, Icons.Rounded.Download),
 )
 
 /** Saved-state sentinels; category ids are UUIDs, so neither can collide. */
@@ -177,6 +197,11 @@ fun LibraryScreen(
         }
     }
     var filter by remember { mutableStateOf("") }
+    var clearHistoryRequested by remember { mutableStateOf(false) }
+    var hasHistory by remember { mutableStateOf(HistoryStore.current(context).isNotEmpty()) }
+    LaunchedEffect(Unit) {
+        HistoryStore.entries.collect { updated -> updated?.let { hasHistory = it.isNotEmpty() } }
+    }
 
     val counts = remember(revision, favorites, categories, categoryOf) {
         val valid = categories.map { it.id }.toSet()
@@ -303,7 +328,7 @@ fun LibraryScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = contentPadding.calculateTopPadding() + 12.dp),
+                .padding(top = contentPadding.calculateTopPadding() + 4.dp),
         ) {
             if (selection.keys.isNotEmpty()) {
                 SelectionBar(
@@ -313,41 +338,34 @@ fun LibraryScreen(
                     onClose = { selection = FavoriteSelection() },
                 )
             } else {
-                // The section switch sits in a row of its own so the filter can slide
-                // in under it without moving anything when it is not needed. Three
-                // labels do not fit beside the side bar, so the chips scroll instead.
+                // The title row holds the current section's controls, which leaves the
+                // tabs under it the full width.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 4.dp),
+                        .heightIn(min = 48.dp)
+                        .padding(start = 20.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        LIBRARY_TABS.forEach { (tab, label) ->
-                            FilterChip(
-                                selected = section == tab,
-                                onClick = {
-                                    section = tab
-                                    // History has its own size button on the same setting.
-                                    posterStep = AppPrefs.posterSizeStep(context)
-                                },
-                                label = {
-                                    Text(
-                                        text = stringResource(label),
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
+                    Text(
+                        text = stringResource(R.string.nav_library),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    val historyControls = section == LibrarySection.HISTORY && hasHistory
+                    if (historyControls) {
+                        IconButton(onClick = { clearHistoryRequested = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteSweep,
+                                contentDescription = stringResource(R.string.cd_history_clear),
                             )
                         }
                     }
-                    if (section == LibrarySection.FAVORITES || section == LibrarySection.WATCHLIST) {
+                    if (historyControls ||
+                        section == LibrarySection.FAVORITES ||
+                        section == LibrarySection.WATCHLIST
+                    ) {
                         PosterSizeButton(
                             step = posterStep,
                             onStepChange = { step ->
@@ -357,6 +375,13 @@ fun LibraryScreen(
                         )
                     }
                 }
+
+                SectionTabs(
+                    tabs = LIBRARY_TABS.map { SectionTab(stringResource(it.label), it.icon, it.selectedIcon) },
+                    selectedIndex = LIBRARY_TABS.indexOfFirst { it.section == section },
+                    onSelect = { section = LIBRARY_TABS[it].section },
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+                )
 
                 if (section == LibrarySection.FAVORITES) {
                     Row(
@@ -431,6 +456,9 @@ fun LibraryScreen(
                         onOpenItem = onOpenItem,
                         onResume = onResume,
                         embedded = true,
+                        embeddedPosterStep = posterStep,
+                        clearRequested = clearHistoryRequested,
+                        onClearRequestHandled = { clearHistoryRequested = false },
                     )
                 }
                 return@Column

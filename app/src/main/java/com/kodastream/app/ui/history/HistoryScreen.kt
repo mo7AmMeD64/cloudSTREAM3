@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -96,8 +95,11 @@ fun HistoryScreen(
     contentPadding: PaddingValues,
     onOpenItem: (DetailsArgs) -> Unit,
     onResume: (PlayerArgs) -> Unit,
-    /** Shown under the library's own chips, which already name it. */
+    /** Shown inside the library, whose header holds the title and these controls. */
     embedded: Boolean = false,
+    embeddedPosterStep: Int = 0,
+    clearRequested: Boolean = false,
+    onClearRequestHandled: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var history by remember { mutableStateOf(HistoryStore.current(context)) }
@@ -120,35 +122,33 @@ fun HistoryScreen(
                 .fillMaxSize()
                 .padding(top = contentPadding.calculateTopPadding() + 4.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (embedded) {
-                    Spacer(Modifier.weight(1f))
-                } else {
+            if (!embedded) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         text = stringResource(R.string.nav_history),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
                     )
-                }
-                if (history.isNotEmpty()) {
-                    PosterSizeButton(
-                        step = posterStep,
-                        onStepChange = { step ->
-                            posterStep = step
-                            AppPrefs.setPosterSizeStep(context, step)
-                        },
-                    )
-                    IconButton(onClick = { showClearDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteSweep,
-                            contentDescription = stringResource(R.string.cd_history_clear),
+                    if (history.isNotEmpty()) {
+                        PosterSizeButton(
+                            step = posterStep,
+                            onStepChange = { step ->
+                                posterStep = step
+                                AppPrefs.setPosterSizeStep(context, step)
+                            },
                         )
+                        IconButton(onClick = { showClearDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteSweep,
+                                contentDescription = stringResource(R.string.cd_history_clear),
+                            )
+                        }
                     }
                 }
             }
@@ -170,7 +170,7 @@ fun HistoryScreen(
                 HistoryGrid(
                     history = history,
                     watchedKeys = watchedKeys,
-                    posterStep = posterStep,
+                    posterStep = if (embedded) embeddedPosterStep else posterStep,
                     contentPadding = contentPadding,
                     onOpenItem = onOpenItem,
                     onResume = onResume,
@@ -199,21 +199,25 @@ fun HistoryScreen(
         )
     }
 
-    if (showClearDialog) {
+    fun closeClearDialog() {
+        showClearDialog = false
+        onClearRequestHandled()
+    }
+    if (showClearDialog || clearRequested) {
         AlertDialog(
-            onDismissRequest = { showClearDialog = false },
+            onDismissRequest = { closeClearDialog() },
             title = { Text(stringResource(R.string.history_clear_confirm_title)) },
             text = { Text(stringResource(R.string.history_clear_confirm_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     HistoryStore.clear(context)
-                    showClearDialog = false
+                    closeClearDialog()
                 }) {
                     Text(stringResource(R.string.history_clear_all))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) {
+                TextButton(onClick = { closeClearDialog() }) {
                     Text(stringResource(R.string.cancel))
                 }
             },
