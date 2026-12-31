@@ -16,6 +16,7 @@ object AppPrefs {
     private const val PREFS = "kodastream_prefs"
     private const val KEY_PROVIDER = "selected_provider"
     private const val KEY_PINNED_PROVIDERS = "pinned_providers"
+    private const val KEY_DOWNLOADS_NEWEST_FIRST = "downloads_newest_first"
     private const val KEY_AUTO_UPDATE = "auto_update_extensions"
     private const val KEY_NAV_POSITION = "nav_position"
     private const val KEY_NAV_BAR_STYLE = "nav_bar_style"
@@ -603,6 +604,14 @@ object AppPrefs {
 
     fun setSelectedProvider(context: Context, name: String?) {
         prefs(context).edit { if (name == null) remove(KEY_PROVIDER) else putString(KEY_PROVIDER, name) }
+    }
+
+    /** The order of episodes inside a download folder. */
+    fun downloadsNewestFirst(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_DOWNLOADS_NEWEST_FIRST, false)
+
+    fun setDownloadsNewestFirst(context: Context, value: Boolean) {
+        prefs(context).edit { putBoolean(KEY_DOWNLOADS_NEWEST_FIRST, value) }
     }
 
     /** Extensions pinned to the top of the source switcher, in the order they were pinned. */

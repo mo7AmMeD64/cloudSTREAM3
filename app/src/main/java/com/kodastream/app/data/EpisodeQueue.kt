@@ -18,6 +18,8 @@ data class QueueEpisode(
     val index: Int = 0,
     /** Position within this season. */
     val seasonIndex: Int = 0,
+    /** Set for a downloaded file, whose resume position is keyed by its download record. */
+    val resumeKey: String? = null,
 )
 
 /**
@@ -134,15 +136,19 @@ object EpisodeQueues {
             }
             .sortedWith(compareBy({ it.season ?: -1 }, { it.episode ?: 0 }))
         if (records.isEmpty()) return null
+        val perSeason = HashMap<Int?, Int>()
         val episodes = records.mapIndexed { index, record ->
+            val seasonIndex = perSeason.getOrDefault(record.season, 0)
+            perSeason[record.season] = seasonIndex + 1
             QueueEpisode(
-                season = record.season ?: -1,
-                number = record.episode ?: index + 1,
+                season = record.season,
+                number = record.episode ?: (index + 1),
                 name = record.episodeTitle,
-                data = record.data ?: "",
-                posterUrl = posterUrl,
+                data = record.fileUri.orEmpty(),
+                posterUrl = record.posterUri ?: posterUrl,
                 index = index,
-                seasonIndex = index,
+                seasonIndex = seasonIndex,
+                resumeKey = "local|${record.id}",
             )
         }
         return EpisodeQueue(

@@ -20,6 +20,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.kodastream.app.data.AppPrefs
 import com.kodastream.app.data.DownloadLocations
 import com.kodastream.app.data.DownloadStore
+import com.kodastream.app.data.EpisodeQueues
 import com.kodastream.app.data.HistoryStore
 import com.kodastream.app.data.NavArgs
 import com.kodastream.app.data.PlayerArgs
@@ -34,6 +35,7 @@ import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.ui.player.CS3IPlayer
 import com.lagradost.cloudstream3.ui.player.GeneratorPlayer
 import com.lagradost.cloudstream3.ui.player.PlayerSubtitleHelper
+import com.lagradost.cloudstream3.ui.player.SubtitleData
 import com.lagradost.cloudstream3.ui.player.SubtitleOrigin
 import com.lagradost.cloudstream3.ui.result.ResultEpisode
 import com.lagradost.cloudstream3.ui.result.VideoWatchState
@@ -85,27 +87,11 @@ class PlayerActivity : AppCompatActivity() {
             finish()
             return
         }
+        args = withDownloadedEpisodes(args)
 
         if (savedInstanceState == null) {
             val (episodes, index) = episodesFor(this)
-            // History/Continue Watching only carry the local video URI; recover
-            // the downloaded subtitle from the record so it follows the video.
-            val localDownload = args.resumeKey
-                .takeIf { it.startsWith("local|") }
-                ?.let { DownloadStore.find(this, it.removePrefix("local|")) }
-            val offlineSubUri = (args.offlineSubtitleUri ?: localDownload?.subtitleUri)
-                ?.takeIf { DownloadLocations.exists(this, it) }
-            @Suppress("DEPRECATION")
-            val offlineSubs = offlineSubUri?.let { uri ->
-                listOf(
-                    PlayerSubtitleHelper.getSubtitleData(
-                        SubtitleFile(
-                            args.offlineSubtitleLang ?: localDownload?.subLang ?: "Subtitle",
-                            uri,
-                        )
-                    ).copy(origin = SubtitleOrigin.DOWNLOADED_FILE)
-                )
-            } ?: emptyList()
+            val offlineSubs = offlineSubtitlesFor(episodes)
             supportFragmentManager.beginTransaction()
                 .replace(
                     android.R.id.content,
@@ -119,6 +105,53 @@ class PlayerActivity : AppCompatActivity() {
                 .commit()
         }
     }
+
+    /**
+     * Playback started from Downloads or History carries a single file. The other
+     * downloaded episodes of the title join it, so the player can list them and
+     * move to the next one.
+     */
+    private fun withDownloadedEpisodes(args: PlayerArgs): PlayerArgs {
+        if (args.queue != null || !args.resumeKey.startsWith("local|")) return args
+        val id = args.resumeKey.removePrefix("local|")
+        val current = DownloadStore.find(this, id) ?: return args
+        val siblings = DownloadStore.current(this).filter { record ->
+            record.apiName == current.apiName && record.url == current.url &&
+                record.state == DownloadStore.STATE_DONE &&
+                record.fileUri?.let { DownloadLocations.exists(this, it) } == true
+        }
+        if (siblings.size < 2 || siblings.none { it.id == id }) return args
+        val queue = EpisodeQueues.fromDownloads(
+            apiName = current.apiName,
+            url = current.url,
+            title = current.title,
+            posterUrl = current.posterUrl,
+            posterHeaders = current.posterHeaders,
+            type = current.type,
+            downloads = siblings,
+        ) ?: return args
+        return args.copy(queue = queue)
+    }
+
+    /**
+     * The downloaded subtitle beside each local video. History only carries the
+     * video's URI, so the subtitle is recovered from the download record.
+     */
+    private fun offlineSubtitlesFor(episodes: List<ResultEpisode>): Map<String, List<SubtitleData>> =
+        episodes.mapNotNull { episode ->
+            val opened = episode.resumeKey == args.resumeKey
+            val record = episode.resumeKey
+                ?.takeIf { it.startsWith("local|") }
+                ?.let { DownloadStore.find(this, it.removePrefix("local|")) }
+            val uri = (args.offlineSubtitleUri.takeIf { opened } ?: record?.subtitleUri)
+                ?.takeIf { DownloadLocations.exists(this, it) }
+                ?: return@mapNotNull null
+            val lang = args.offlineSubtitleLang.takeIf { opened } ?: record?.subLang ?: "Subtitle"
+            @Suppress("DEPRECATION")
+            val subtitle = PlayerSubtitleHelper.getSubtitleData(SubtitleFile(lang, uri))
+                .copy(origin = SubtitleOrigin.DOWNLOADED_FILE)
+            episode.data to listOf(subtitle)
+        }.toMap()
 
     override fun onResume() {
         super.onResume()
@@ -335,7 +368,7 @@ class PlayerActivity : AppCompatActivity() {
 
         val episodes = if (queue != null && queue.episodes.isNotEmpty()) {
             queue.episodes.map { ep ->
-                val resumeKey = if (ep.data.startsWith("content://") || ep.data.startsWith("file://")) {
+                val resumeKey = ep.resumeKey ?: if (ep.data.startsWith("content://") || ep.data.startsWith("file://")) {
                     "local|" + DownloadStore.idOf(queue.apiName, queue.url, ep.season, ep.number)
                 } else {
                     queue.apiName + "|" + ep.data
@@ -345,7 +378,8 @@ class PlayerActivity : AppCompatActivity() {
                     name = ep.name,
                     poster = ep.posterUrl ?: queue.posterUrl,
                     episode = ep.number,
-                    seasonIndex = ep.seasonIndex,
+                    // Downloads have gaps, so the overlay names the series, not a position.
+                    seasonIndex = ep.seasonIndex.takeUnless { queue.offlineOnly },
                     season = ep.season,
                     data = ep.data,
                     apiName = queue.apiName,
@@ -404,7 +438,9 @@ class PlayerActivity : AppCompatActivity() {
             HistoryStore.current(context).firstOrNull { it.key == h.key }
         }
         episodes.forEach { episode ->
-            val duration = known?.takeIf { it.resumeKey == episode.resumeKey }?.durationMs ?: 0L
+            // History holds one episode per title; the others have their own saved length.
+            val duration = known?.takeIf { it.resumeKey == episode.resumeKey }?.durationMs?.takeIf { it > 0L }
+                ?: AppPrefs.duration(context, episode.resumeKey ?: "")
             val position = AppPrefs.position(context, episode.resumeKey ?: "")
             if (duration > 30_000L && position > 0L) {
                 DataStoreHelper.setViewPos(episode.id, position, duration)

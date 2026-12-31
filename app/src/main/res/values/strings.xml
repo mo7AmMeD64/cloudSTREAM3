@@ -1265,4 +1265,8 @@
     <string name="sources_pin_hint">Long press an extension to pin it to the top</string>
     <string name="sources_pinned">Pinned</string>
     <string name="library_tab_watchlist">Watchlist</string>
+    <string name="downloads_order_oldest">First to last</string>
+    <string name="downloads_order_newest">Last to first</string>
+    <string name="downloads_folder_active">%1$d downloading</string>
+    <string name="downloads_folder_failed">%1$d failed</string>
 </resources>

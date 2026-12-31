@@ -465,7 +465,7 @@ fun LibraryScreen(
             }
 
             AnimatedVisibility(
-                visible = sectionItems.size >= SEARCH_FIELD_MIN_ITEMS,
+                visible = section != LibrarySection.DOWNLOADS && sectionItems.size >= SEARCH_FIELD_MIN_ITEMS,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically(),
             ) {

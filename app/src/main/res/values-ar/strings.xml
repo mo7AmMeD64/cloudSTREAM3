@@ -1168,4 +1168,8 @@
     <string name="sources_pin_hint">اضغط مطولاً على إضافة لتثبيتها في الأعلى</string>
     <string name="sources_pinned">مثبتة</string>
     <string name="library_tab_watchlist">للمشاهدة</string>
+    <string name="downloads_order_oldest">من الأولى إلى الأخيرة</string>
+    <string name="downloads_order_newest">من الأخيرة إلى الأولى</string>
+    <string name="downloads_folder_active">%1$d قيد التنزيل</string>
+    <string name="downloads_folder_failed">فشل تنزيل %1$d</string>
 </resources>

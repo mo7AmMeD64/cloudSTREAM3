@@ -14,7 +14,8 @@ import com.lagradost.cloudstream3.utils.ExtractorLinkType
 /** Feeds the ported CloudStream player links from Koda's provider engine. */
 class KodaPlayerGenerator(
     episodes: List<ResultEpisode>,
-    private val offlineSubtitles: List<SubtitleData> = emptyList(),
+    /** Downloaded subtitle files, by the episode `data` they belong to. */
+    private val offlineSubtitles: Map<String, List<SubtitleData>> = emptyMap(),
     override val response: LoadResponse? = null,
 ) : VideoGenerator<ResultEpisode>(episodes) {
     override val hasCache = false
@@ -30,7 +31,7 @@ class KodaPlayerGenerator(
         isCasting: Boolean,
     ): Boolean {
         val episode = videos.getOrNull(offset) ?: return false
-        offlineSubtitles.forEach(subtitleCallback)
+        offlineSubtitles[episode.data]?.forEach(subtitleCallback)
 
         if (episode.data.startsWith("content://") || episode.data.startsWith("file://")) {
             callback(
