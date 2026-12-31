@@ -1,5 +1,8 @@
 package com.kodastream.app.ui.settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AppShortcut
@@ -11,7 +14,9 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Height
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoSizeSelectLarge
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.ViewCarousel
@@ -21,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -28,10 +34,14 @@ import com.kodastream.app.R
 import com.kodastream.app.data.AppPrefs
 import com.kodastream.app.ui.home.hero.HeroStyle
 import com.kodastream.app.ui.theme.APP_PALETTES
+import com.kodastream.app.ui.theme.AppFont
 import com.kodastream.app.ui.theme.DYNAMIC_PALETTE_ID
 import com.kodastream.app.ui.theme.ThemeMode
 import com.kodastream.app.ui.theme.ThemeViewModel
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun AppearanceSettingsPage(
@@ -55,6 +65,22 @@ internal fun AppearanceSettingsPage(
     var languageDialog by remember { mutableStateOf(false) }
     var heroStyle by remember { mutableStateOf(HeroStyle.parse(AppPrefs.homeHeroStyle(context))) }
     var heroDialog by remember { mutableStateOf(false) }
+    var fontName by remember { mutableStateOf(AppPrefs.appFontName(context)) }
+    val scope = rememberCoroutineScope()
+    // Every type is offered: phones report font files under many different types,
+    // so the file is checked after it is picked.
+    val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val name = withContext(Dispatchers.IO) { AppFont.import(context.applicationContext, uri) }
+                if (name == null) {
+                    Toast.makeText(context, R.string.settings_font_invalid, Toast.LENGTH_LONG).show()
+                } else {
+                    fontName = name
+                }
+            }
+        }
+    }
 
     val resolvedDark = when (themeViewModel.mode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -268,6 +294,33 @@ internal fun AppearanceSettingsPage(
                         onValueChange = { navBarHeight = it.roundToInt() },
                         onValueChangeFinished = {
                             AppPrefs.setNavBarHeight(context, navBarHeight)
+                        },
+                    )
+                }
+            }
+        }
+
+        item(key = "font") {
+            val count = if (fontName == null) 1 else 2
+            SettingsGroup(stringResource(R.string.settings_font_group)) {
+                NavigationRow(
+                    index = 0,
+                    count = count,
+                    icon = Icons.Rounded.TextFields,
+                    title = stringResource(R.string.settings_font),
+                    supporting = fontName ?: stringResource(R.string.settings_font_system),
+                    onClick = { fontPicker.launch(arrayOf("*/*")) },
+                )
+                if (fontName != null) {
+                    NavigationRow(
+                        index = 1,
+                        count = count,
+                        icon = Icons.Rounded.RestartAlt,
+                        title = stringResource(R.string.settings_font_reset),
+                        supporting = stringResource(R.string.settings_font_system),
+                        onClick = {
+                            AppFont.reset(context)
+                            fontName = null
                         },
                     )
                 }

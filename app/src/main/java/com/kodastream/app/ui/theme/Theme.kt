@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.SideEffect
@@ -200,6 +201,9 @@ fun KodaStreamTheme(
         if (darkTheme && amoledDark) scheme else scheme.withTintedPages(darkTheme)
     }
     val colorScheme = rememberFadedColorScheme(targetScheme, fadeKey = artworkSeed)
+    val fontFlow = remember(context) { AppFont.family(context) }
+    val appFont by fontFlow.collectAsState()
+    val typography = remember(appFont) { typographyFor(appFont) }
     
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -231,7 +235,7 @@ fun KodaStreamTheme(
         colorScheme = colorScheme,
         motionScheme = MotionScheme.expressive(),
         shapes = ExpressiveShapes,
-        typography = Typography,
+        typography = typography,
     ) {
         // The app's own scheme, kept reachable from inside a local re-theme.
         // Content color too: most screens paint a plain background rather than

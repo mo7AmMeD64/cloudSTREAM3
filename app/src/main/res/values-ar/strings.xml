@@ -1172,4 +1172,9 @@
     <string name="downloads_order_newest">من الأخيرة إلى الأولى</string>
     <string name="downloads_folder_active">%1$d قيد التنزيل</string>
     <string name="downloads_folder_failed">فشل تنزيل %1$d</string>
+    <string name="settings_font_group">الخط</string>
+    <string name="settings_font">خط التطبيق</string>
+    <string name="settings_font_system">خط النظام</string>
+    <string name="settings_font_reset">استعادة خط النظام</string>
+    <string name="settings_font_invalid">هذا الملف ليس خطاً صالحاً. اختر ملف TTF أو OTF.</string>
 </resources>
