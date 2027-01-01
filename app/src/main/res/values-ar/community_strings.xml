@@ -19,7 +19,7 @@
     <string name="community_movie">فيلم</string>
     <string name="community_series">مسلسل</string>
     <string name="community_rules_title">قواعد النشر</string>
-    <string name="community_rules">• يمنع أي محتوى إباحي أو طائفي.\n• يمنع السب والإساءة والتحريض.\n• تمنع الروابط والإعلانات.\n• توصيتان فقط في اليوم.\n\nالمخالف يُحظر نهائياً.</string>
+    <string name="community_rules">• يمنع أي محتوى إباحي أو طائفي.\n• يمنع السب والإساءة والتحريض.\n• تمنع الروابط والإعلانات.\n• توصيتان فقط في اليوم.\n• تعليقان لكل توصية كل ساعتين.\n\nالمخالف يُحظر نهائياً.</string>
     <string name="community_name">اسم المستخدم (يظهر للجميع)</string>
     <string name="community_accept">أوافق على القواعد</string>
     <string name="community_search">ابحث عن فيلم أو مسلسل أو أنمي</string>
@@ -74,4 +74,25 @@
     <string name="look_left">المتبقي هذا الأسبوع: %1$d</string>
     <string name="look_avatar_limit">يمكنك تغيير الصورة مرتين في الأسبوع</string>
     <string name="look_name_limit">يمكنك تغيير الاسم مرتين في الأسبوع</string>
+    <string name="community_comments">التعليقات</string>
+    <string name="community_comments_count">التعليقات (%1$d)</string>
+    <string name="community_comments_empty">لا توجد تعليقات بعد. ابدأ النقاش.</string>
+    <string name="community_comment_hint">اكتب تعليقاً</string>
+    <string name="community_comment_send">إرسال</string>
+    <string name="community_comment_left">المتبقي لك على هذه التوصية: %1$d</string>
+    <string name="community_comment_wait">استخدمت تعليقيك هنا، ويعودان بعد %1$d دقيقة</string>
+    <string name="community_comment_limit">تعليقان لكل توصية كل ساعتين</string>
+    <string name="community_comment_invalid">اكتب من حرف إلى 300 حرف</string>
+    <string name="community_comment_delete_confirm">حذف هذا التعليق؟</string>
+    <string name="community_comment_no_refund">حذف هذا التعليق؟ لن تعود لك المحاولة.</string>
+    <string name="community_admin_badge">المشرف</string>
+    <string name="community_ban_title">حظر %1$s</string>
+    <string name="community_ban_explain">الحظر فقط: تختفي منشوراته وتعليقاته ويبقى حسابه.</string>
+    <string name="community_ban_only">حظر فقط</string>
+    <string name="community_remove">حظر وحذف الحساب</string>
+    <string name="community_remove_confirm">سيُحذف حساب %1$s ومنشوراته وتعليقاته وإعجاباته وصورته ونسخته الاحتياطية، ولن يستطيع هذا الإيميل المشاركة مجدداً. لا يمكن التراجع.</string>
+    <string name="community_remove_yes">احذف نهائياً</string>
+    <string name="community_removed">تم حذف الحساب</string>
+    <string name="community_remove_failed">تم الحظر لكن تعذر حذف الحساب</string>
+    <string name="community_forbidden">غير مسموح على هذا الحساب</string>
 </resources>

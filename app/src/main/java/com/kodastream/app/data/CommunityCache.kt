@@ -176,7 +176,10 @@ object CommunityCache {
         }
     }
 
-    private fun remove(id: Long) {
+    fun setCommentCount(id: Long, count: Int) = edit(id) { it.copy(comments = count) }
+
+    /** Takes a post that no longer exists out of the cached lists. */
+    fun remove(id: Long) {
         feeds.values.forEach { feed -> feed.posts = feed.posts.filterNot { it.id == id } }
     }
 

@@ -89,6 +89,22 @@ Deno.serve(async (req) => {
       await db.storage.from("avatars").remove([`${user.id}.jpg`]);
       return reply({ status: "ok" });
     }
+    // Admin only, checked in the database: ban the author of a post or a comment
+    // for good, then delete the account with everything it owns.
+    if (body.action === "remove_user") {
+      const post = Number(body.post_id) || null;
+      const comment = Number(body.comment_id) || null;
+      const { data, error } = await db.rpc("community_ban_and_remove", {
+        p_admin: user.id,
+        p_post: post,
+        p_comment: comment,
+      });
+      if (error) return reply({ message: "server_error" }, 500);
+      if (data.status !== "ok") return reply({ status: data.status });
+      await db.storage.from("avatars").remove([`${data.user}.jpg`]);
+      const gone = await db.auth.admin.deleteUser(data.user);
+      return reply({ status: gone.error ? "delete_failed" : "ok" });
+    }
     return reply({ message: "invalid" }, 400);
   } catch {
     return reply({ message: "server_error" }, 500);

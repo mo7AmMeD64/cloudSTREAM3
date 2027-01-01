@@ -19,7 +19,7 @@
     <string name="community_movie">Movie</string>
     <string name="community_series">Series</string>
     <string name="community_rules_title">Posting rules</string>
-    <string name="community_rules">• No pornographic or sectarian content.\n• No insults, abuse or incitement.\n• No links or ads.\n• Two recommendations per day.\n\nViolators are banned permanently.</string>
+    <string name="community_rules">• No pornographic or sectarian content.\n• No insults, abuse or incitement.\n• No links or ads.\n• Two recommendations per day.\n• Two comments per post every two hours.\n\nViolators are banned permanently.</string>
     <string name="community_name">Username (public)</string>
     <string name="community_accept">I accept the rules</string>
     <string name="community_search">Search a movie, series or anime</string>
@@ -74,4 +74,25 @@
     <string name="look_left">Changes left this week: %1$d</string>
     <string name="look_avatar_limit">You can change the picture twice a week</string>
     <string name="look_name_limit">You can change the name twice a week</string>
+    <string name="community_comments">Comments</string>
+    <string name="community_comments_count">Comments (%1$d)</string>
+    <string name="community_comments_empty">No comments yet. Start the conversation.</string>
+    <string name="community_comment_hint">Write a comment</string>
+    <string name="community_comment_send">Send</string>
+    <string name="community_comment_left">Comments left on this post: %1$d</string>
+    <string name="community_comment_wait">You used both comments here. They return in %1$d min</string>
+    <string name="community_comment_limit">Two comments per post every two hours</string>
+    <string name="community_comment_invalid">Write between 1 and 300 characters</string>
+    <string name="community_comment_delete_confirm">Delete this comment?</string>
+    <string name="community_comment_no_refund">Delete this comment? The try is not given back.</string>
+    <string name="community_admin_badge">Admin</string>
+    <string name="community_ban_title">Ban %1$s</string>
+    <string name="community_ban_explain">Ban only: posts and comments are hidden and the account stays.</string>
+    <string name="community_ban_only">Ban only</string>
+    <string name="community_remove">Ban and delete account</string>
+    <string name="community_remove_confirm">The account of %1$s, its posts, comments, likes, picture and saved backup will be deleted, and this email cannot take part again. This cannot be undone.</string>
+    <string name="community_remove_yes">Delete permanently</string>
+    <string name="community_removed">The account was deleted</string>
+    <string name="community_remove_failed">Banned, but the account could not be deleted</string>
+    <string name="community_forbidden">Not allowed for this account</string>
 </resources>

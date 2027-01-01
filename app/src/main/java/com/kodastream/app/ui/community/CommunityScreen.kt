@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
@@ -89,10 +90,15 @@ internal fun errorText(code: String): Int = when (code) {
     "own_post" -> R.string.community_own_post
     "not_found" -> R.string.community_gone
     "name_limit" -> R.string.look_name_limit
+    "no_profile" -> R.string.look_create_name
+    "comment_limit" -> R.string.community_comment_limit
+    "comment_invalid" -> R.string.community_comment_invalid
+    "forbidden" -> R.string.community_forbidden
+    "delete_failed" -> R.string.community_remove_failed
     else -> R.string.community_error
 }
 
-private fun Context.toast(res: Int) = Toast.makeText(this, res, Toast.LENGTH_LONG).show()
+internal fun Context.toast(res: Int) = Toast.makeText(this, res, Toast.LENGTH_LONG).show()
 
 @Composable
 fun CommunityScreen(
@@ -118,6 +124,7 @@ fun CommunityScreen(
     var namingForLook by remember { mutableStateOf(false) }
     var styling by remember { mutableStateOf(false) }
     val look = CommunityCache.look
+    var commenting by remember { mutableStateOf<CommunityPost?>(null) }
     var pending by remember { mutableStateOf<Pair<Action, CommunityPost>?>(null) }
 
     val onError: (String) -> Unit = { context.toast(errorText(it)) }
@@ -239,6 +246,7 @@ fun CommunityScreen(
                     onOpen = { onSearchTitle(post.title) },
                     onAction = { pending = it to post },
                     onLike = { like(post) },
+                    onComments = { commenting = post },
                 )
             }
             if (loading) {
@@ -297,11 +305,43 @@ fun CommunityScreen(
         )
     }
 
-    pending?.let { (action, post) ->
-        val question = when (action) {
-            Action.DELETE -> R.string.community_delete_confirm
-            Action.REPORT -> R.string.community_report_confirm
-            Action.BAN -> R.string.community_ban_confirm
+    commenting?.let { post ->
+        CommentsDialog(
+            post = post,
+            onOpenAccount = onOpenAccount,
+            onDismiss = { commenting = null },
+            onModerated = { CommunityCache.changed(context, sort, onError) },
+        )
+    }
+
+    pending?.takeIf { it.first == Action.BAN }?.let { (_, post) ->
+        BanDialog(
+            username = post.username,
+            onDismiss = { pending = null },
+            onBan = {
+                pending = null
+                scope.launch {
+                    val error = Community.ban(context, post.id)
+                    context.toast(error?.let(::errorText) ?: R.string.community_done)
+                    if (error == null) CommunityCache.changed(context, sort, onError)
+                }
+            },
+            onRemove = {
+                pending = null
+                scope.launch {
+                    val status = Community.removeUser(context, postId = post.id)
+                    context.toast(if (status == "ok") R.string.community_removed else errorText(status))
+                    CommunityCache.changed(context, sort, onError)
+                }
+            },
+        )
+    }
+
+    pending?.takeIf { it.first != Action.BAN }?.let { (action, post) ->
+        val question = if (action == Action.DELETE) {
+            R.string.community_delete_confirm
+        } else {
+            R.string.community_report_confirm
         }
         AlertDialog(
             onDismissRequest = { pending = null },
@@ -312,8 +352,7 @@ fun CommunityScreen(
                     scope.launch {
                         val error = when (action) {
                             Action.DELETE -> Community.delete(context, post.id)
-                            Action.REPORT -> Community.report(context, post.id)
-                            Action.BAN -> Community.ban(context, post.id)
+                            else -> Community.report(context, post.id)
                         }
                         context.toast(error?.let(::errorText) ?: R.string.community_done)
                         if (error == null && action != Action.REPORT) CommunityCache.changed(context, sort, onError)
@@ -352,6 +391,7 @@ private fun PostCard(
     onOpen: () -> Unit,
     onAction: (Action) -> Unit,
     onLike: () -> Unit,
+    onComments: () -> Unit,
 ) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
         Row(
@@ -382,6 +422,7 @@ private fun PostCard(
                 Text("${typeLabel(post.type)} ${post.year}", style = MaterialTheme.typography.labelMedium)
                 if (post.note.isNotEmpty()) Text(post.note, Modifier.padding(top = 6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    CommentsButton(count = post.comments, onClick = onComments)
                     LikeButton(liked = post.liked, count = post.likes, onClick = onLike)
                 }
                 Row {
@@ -435,6 +476,25 @@ private fun SortChip(label: Int, icon: ImageVector, selected: Boolean, onClick: 
         label = { Text(stringResource(label)) },
         leadingIcon = { Icon(icon, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
     )
+}
+
+@Composable
+private fun CommentsButton(count: Int, onClick: () -> Unit) {
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    val description = stringResource(R.string.community_comments)
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
+            .heightIn(min = 40.dp)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        if (count > 0) Text("$count", style = MaterialTheme.typography.labelLarge, color = tint)
+    }
 }
 
 private val LikeRed = Color(0xFFE53935)
