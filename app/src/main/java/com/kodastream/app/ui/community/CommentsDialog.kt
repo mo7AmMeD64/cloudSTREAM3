@@ -1,5 +1,6 @@
 package com.kodastream.app.ui.community
 
+import android.os.SystemClock
 import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kodastream.app.R
-import com.kodastream.app.data.CommentsPage
 import com.kodastream.app.data.Community
 import com.kodastream.app.data.CommunityCache
 import com.kodastream.app.data.CommunityComment
@@ -53,49 +54,21 @@ internal fun CommentsDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    var page by remember { mutableStateOf<CommentsPage?>(null) }
-    var comments by remember { mutableStateOf<List<CommunityComment>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    var loadError by remember { mutableStateOf<String?>(null) }
+    // Read once from the server, then shown from memory until refreshed.
+    val thread = CommunityCache.thread(context, post.id)
+    val page = thread.page
+    val comments = page?.comments.orEmpty()
+    val loading = thread.loading
     var text by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf<String?>(null) }
     var naming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<CommunityComment?>(null) }
     var banning by remember { mutableStateOf<CommunityComment?>(null) }
-    // Only the answer to the newest request is applied.
-    val latest = remember { intArrayOf(0) }
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
 
-    fun load(before: Long? = null) {
-        val request = ++latest[0]
-        loading = true
-        loadError = null
-        scope.launch {
-            // It may be refreshing the sign-in token, so it is not cut off half way.
-            val result = withContext(NonCancellable) { Community.comments(context, post.id, before) }
-            if (request != latest[0]) return@launch
-            loading = false
-            val fresh = result.value
-            if (fresh == null) {
-                loadError = result.error.orEmpty()
-                return@launch
-            }
-            if (!fresh.found) {
-                CommunityCache.remove(post.id)
-                context.toast(R.string.community_gone)
-                onDismiss()
-                return@launch
-            }
-            page = fresh
-            if (before == null) {
-                comments = fresh.comments
-                listState.requestScrollToItem(0)
-            } else {
-                comments = (comments + fresh.comments).distinctBy { it.id }
-            }
-            CommunityCache.setCommentCount(post.id, fresh.total)
-        }
-    }
+    val onError: (String) -> Unit = { context.toast(errorText(it)) }
+    fun reload(more: Boolean = false) = CommunityCache.loadComments(context, post.id, more, onError)
 
     fun send() {
         val body = text.trim()
@@ -103,31 +76,45 @@ internal fun CommentsDialog(
         sending = true
         sendError = null
         scope.launch {
-            val error = withContext(NonCancellable) { Community.addComment(context, post.id, body) }
+            // Finished even if the screen is left, so the cache does not miss the comment.
+            val error = withContext(NonCancellable) {
+                Community.addComment(context, post.id, body).also {
+                    // A refusal for the words themselves changes nothing on the server.
+                    if (it != "bad_word" && it != "link_not_allowed" && it != "network") reload()
+                }
+            }
             sending = false
             if (error == null) text = "" else sendError = error
-            // A refusal for the words themselves changes nothing on the server.
-            if (error != "bad_word" && error != "link_not_allowed" && error != "network") load()
         }
     }
 
     /** Delete or ban, then read the list again. */
     fun act(moderated: Boolean, done: Int, request: suspend () -> String?) {
         scope.launch {
-            val error = withContext(NonCancellable) { request() }
-            context.toast(error?.let(::errorText) ?: done)
-            if (moderated) onModerated()
-            load()
+            withContext(NonCancellable) {
+                val error = request()
+                context.toast(error?.let(::errorText) ?: done)
+                if (moderated) onModerated()
+                reload()
+            }
         }
     }
 
-    LaunchedEffect(Unit) { load() }
-    // When both comments are used up, ask again once they are back.
-    LaunchedEffect(page) {
-        val current = page ?: return@LaunchedEffect
-        if (!current.admin && current.left <= 0 && current.resetSeconds > 0) {
-            delay((current.resetSeconds + 1) * 1000L)
-            load()
+    LaunchedEffect(Unit) { CommunityCache.openComments(context, post.id, onError) }
+    // Moves the waiting time along without asking the server.
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = SystemClock.elapsedRealtime()
+            delay(15_000)
+        }
+    }
+    // A new newest comment is shown at once.
+    LaunchedEffect(comments.firstOrNull()?.id) { listState.scrollToItem(0) }
+    val missing = page?.found == false
+    LaunchedEffect(missing) {
+        if (missing) {
+            context.toast(R.string.community_gone)
+            onDismiss()
         }
     }
 
@@ -173,6 +160,9 @@ internal fun CommentsDialog(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        IconButton(onClick = { reload() }, enabled = !loading) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.retry))
+                        }
                         IconButton(onClick = onDismiss, enabled = !sending) {
                             Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.community_close))
                         }
@@ -193,15 +183,15 @@ internal fun CommentsDialog(
                                 onBan = { banning = comment },
                             )
                         }
-                        loadError?.let { code ->
+                        thread.error?.takeIf { page == null }?.let { code ->
                             item {
                                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(stringResource(errorText(code)), textAlign = TextAlign.Center)
-                                    TextButton(onClick = { load() }) { Text(stringResource(R.string.retry)) }
+                                    TextButton(onClick = { reload() }) { Text(stringResource(R.string.retry)) }
                                 }
                             }
                         }
-                        if (!loading && loadError == null && comments.isEmpty()) {
+                        if (!loading && page != null && comments.isEmpty()) {
                             item {
                                 Text(
                                     stringResource(R.string.community_comments_empty),
@@ -213,7 +203,7 @@ internal fun CommentsDialog(
                         }
                         if (!loading && page?.more == true) {
                             item {
-                                TextButton(onClick = { load(before = comments.lastOrNull()?.id) }) {
+                                TextButton(onClick = { reload(more = true) }) {
                                     Text(stringResource(R.string.community_more))
                                 }
                             }
@@ -222,6 +212,10 @@ internal fun CommentsDialog(
 
                     HorizontalDivider()
                     val current = page
+                    // The cached answer ages: after its waiting time both comments are back.
+                    val elapsed = ((now - thread.fetchedAt).coerceAtLeast(0) / 1000).toInt()
+                    val wait = ((current?.resetSeconds ?: 0) - elapsed).coerceAtLeast(0)
+                    val left = if ((current?.resetSeconds ?: 0) > 0 && wait == 0) 2 else current?.left ?: 0
                     when {
                         current == null -> Unit
                         !SupabaseAuth.isSignedIn(context) -> TextButton(onClick = {
@@ -229,11 +223,11 @@ internal fun CommentsDialog(
                             onOpenAccount()
                         }) { Text(stringResource(R.string.community_sign_in)) }
                         current.banned -> Notice(stringResource(R.string.community_banned))
-                        current.username == null -> TextButton(onClick = { naming = true }) {
+                        (current.username ?: CommunityCache.me?.username) == null -> TextButton(onClick = { naming = true }) {
                             Text(stringResource(R.string.look_create_name))
                         }
-                        !current.admin && current.left <= 0 -> Notice(
-                            stringResource(R.string.community_comment_wait, (current.resetSeconds + 59) / 60),
+                        !current.admin && left <= 0 -> Notice(
+                            stringResource(R.string.community_comment_wait, (wait + 59) / 60),
                         )
                         else -> {
                             Row(
@@ -258,7 +252,7 @@ internal fun CommentsDialog(
                             }
                             if (!current.admin) {
                                 Text(
-                                    stringResource(R.string.community_comment_left, current.left),
+                                    stringResource(R.string.community_comment_left, left),
                                     modifier = Modifier.padding(top = 4.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -290,7 +284,7 @@ internal fun CommentsDialog(
                     } else {
                         naming = false
                         CommunityCache.refreshMe(context) {}
-                        load()
+                        reload()
                     }
                 }
             },
