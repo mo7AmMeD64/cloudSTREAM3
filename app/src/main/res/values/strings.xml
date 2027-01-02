@@ -1182,7 +1182,9 @@
     <string name="search_load_more">Load more</string>
     <string name="settings_ui_style">UI style</string>
     <string name="settings_ui_style_material">Material 3</string>
-    <string name="settings_ui_style_glass">Glass</string>
+    <string name="settings_ui_style_glass">Liquid Glass</string>
+    <string name="settings_ui_style_summary">Liquid Glass gives the app a glass look with its own navigation bar and hero.</string>
+    <string name="glass_watch">Watch</string>
     <string name="settings_data">Data</string>
     <!-- Announcements (FCM broadcast topic; stores no device or account data) -->
     <string name="settings_notifications">Notifications</string>

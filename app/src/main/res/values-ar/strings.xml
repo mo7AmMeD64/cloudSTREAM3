@@ -1074,7 +1074,9 @@
     <string name="search_load_more">تحميل المزيد</string>
     <string name="settings_ui_style">نمط الواجهة</string>
     <string name="settings_ui_style_material">Material 3</string>
-    <string name="settings_ui_style_glass">زجاجي</string>
+    <string name="settings_ui_style_glass">زجاج سائل</string>
+    <string name="settings_ui_style_summary">الزجاج السائل يغير شكل التطبيق بشريط تنقل وواجهة رئيسية خاصين به.</string>
+    <string name="glass_watch">مشاهدة</string>
     <string name="settings_data">البيانات</string>
     <!-- الإعلانات (بث FCM؛ لا يخزّن بيانات جهاز أو حساب) -->
     <string name="settings_notifications">الإشعارات</string>

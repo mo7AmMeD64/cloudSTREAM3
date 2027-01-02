@@ -265,3 +265,8 @@ its header.
 
 The KodaStream project as a whole is licensed under the GNU General Public
 License v3.0 (see LICENSE).
+
+app/src/main/java/dev/liquiddroid/portable/RuneBackdrop.kt is copied unchanged
+from LiquidDroid (https://github.com/NiladriHazra/LiquidDroid, commit
+c4ad219cdb6c), licensed under the Apache License 2.0
+(licenses/LiquidDroid-LICENSE).

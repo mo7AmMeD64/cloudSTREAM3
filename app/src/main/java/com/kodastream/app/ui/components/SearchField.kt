@@ -92,6 +92,9 @@ fun SearchField(
     val focusRequester = remember { FocusRequester() }
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(28.dp)
+    val glass = rememberLiquidGlass()
+    val rim = glassRim()
+    val idleContainer = if (glass) glassFill() else scheme.surfaceContainerHigh
 
     // One-shot entrance: the field settles into place instead of popping in.
     val appearSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -101,10 +104,10 @@ fun SearchField(
     }
 
     val container by animateColorAsState(
-        targetValue = if (isFocused) {
-            lerp(scheme.surfaceContainerHigh, scheme.primary, 0.1f)
-        } else {
-            scheme.surfaceContainerHigh
+        targetValue = when {
+            !isFocused -> idleContainer
+            glass -> scheme.primary.copy(alpha = 0.14f)
+            else -> lerp(scheme.surfaceContainerHigh, scheme.primary, 0.1f)
         },
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "searchContainer"
@@ -134,7 +137,7 @@ fun SearchField(
             }
             .clip(shape)
             .background(container)
-            .border(borderWidth, borderColor, shape)
+            .border(borderWidth, if (glass && !isFocused) rim else SolidColor(borderColor), shape)
             .heightIn(min = 56.dp)
             // The icon and the gaps around the text focus the field too.
             .pointerInput(Unit) {

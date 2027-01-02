@@ -1,5 +1,9 @@
 package com.kodastream.app.ui.search
 
+import com.kodastream.app.ui.components.rememberLiquidGlass
+import com.kodastream.app.ui.components.glassSurface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
 import android.app.Application
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -251,12 +255,22 @@ fun SearchScreen(
         AppEvents.pendingSearch.value = null
     }
 
-    val inputField: @Composable () -> Unit = {
+    val glass = rememberLiquidGlass()
+    // [bare] leaves the field itself clear, so the glass bar under it shows.
+    val field: @Composable (Boolean) -> Unit = { bare ->
         SearchBarDefaults.InputField(
             textFieldState = textFieldState,
             searchBarState = searchBarState,
             onSearch = submit,
-            colors = SearchBarDefaults.containedColors(searchBarState).inputFieldColors,
+            colors = if (bare) {
+                SearchBarDefaults.inputFieldColors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                )
+            } else {
+                SearchBarDefaults.containedColors(searchBarState).inputFieldColors
+            },
             placeholder = { Text(stringResource(R.string.search_hint)) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             trailingIcon = {
@@ -271,6 +285,8 @@ fun SearchScreen(
             },
         )
     }
+
+    val inputField: @Composable () -> Unit = { field(false) }
 
     val typed = textFieldState.text.toString().trim()
     val recentSearches = history.orEmpty().filter { entry ->
@@ -294,13 +310,21 @@ fun SearchScreen(
 
         SearchBar(
             state = searchBarState,
-            inputField = inputField,
-            colors = SearchBarDefaults.containedColors(searchBarState),
+            inputField = { field(glass) },
+            colors = if (glass) {
+                SearchBarDefaults.colors(
+                    containerColor = Color.Transparent,
+                    inputFieldColors = SearchBarDefaults.inputFieldColors(),
+                )
+            } else {
+                SearchBarDefaults.containedColors(searchBarState)
+            },
             // `SearchBar` wraps its input in a `Surface`, which sizes to the
             // field's 360dp min width unless the bar is told to fill the row.
             modifier = Modifier
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .then(if (glass) Modifier.glassSurface(CircleShape) else Modifier),
         )
 
         // One surface for every width. The docked variant draws a second copy

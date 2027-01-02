@@ -1,5 +1,6 @@
 package com.kodastream.app.ui.settings
 
+import com.kodastream.app.ui.components.glassGroup
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,7 +72,10 @@ fun SettingsScreen(
 
             SettingsCategory.clusters.forEach { cluster ->
                 item(key = "cluster_${cluster.first().id}") {
-                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    Column(
+                        modifier = Modifier.glassGroup(),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                    ) {
                         cluster.forEachIndexed { index, category ->
                             NavigationRow(
                                 index = index,

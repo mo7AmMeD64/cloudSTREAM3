@@ -1,5 +1,9 @@
 package com.kodastream.app.ui.library
 
+import com.kodastream.app.ui.components.rememberLiquidGlass
+import com.kodastream.app.ui.components.glassSurface
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.font.FontWeight
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -347,15 +351,22 @@ fun LibraryScreen(
                         .padding(start = 20.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // Liquid Glass uses a large title, and floats the buttons in glass.
+                    val glass = rememberLiquidGlass()
+                    val button = if (glass) Modifier.padding(end = 6.dp).glassSurface(CircleShape) else Modifier
                     Text(
                         text = stringResource(R.string.nav_library),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = if (glass) {
+                            MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold)
+                        } else {
+                            MaterialTheme.typography.headlineSmall
+                        },
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
                     val historyControls = section == LibrarySection.HISTORY && hasHistory
                     if (historyControls) {
-                        IconButton(onClick = { clearHistoryRequested = true }) {
+                        IconButton(onClick = { clearHistoryRequested = true }, modifier = button) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteSweep,
                                 contentDescription = stringResource(R.string.cd_history_clear),

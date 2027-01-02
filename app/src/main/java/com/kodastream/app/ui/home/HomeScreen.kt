@@ -1,5 +1,6 @@
 package com.kodastream.app.ui.home
 
+import com.kodastream.app.ui.components.rememberLiquidGlass
 import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -335,7 +336,9 @@ private fun HomeShelves(
     val screenActive = LocalScreenActive.current
     // Re-read on return, so a Settings change applies without an app restart.
     val heroStyle = remember(screenActive) { HeroStyle.parse(AppPrefs.homeHeroStyle(context)) }
-    val isCinematic = heroStyle == HeroStyle.CINEMATIC
+    // Liquid Glass has a hero of its own in place of both styles; "off" still means off.
+    val glass = rememberLiquidGlass()
+    val isCinematic = !glass && heroStyle == HeroStyle.CINEMATIC
     val showCinematicHero = isCinematic && (hero.isNotEmpty() || loading)
     val heroItems = remember(hero) { hero.map { it.toHeroItem() } }
     val cinematicHeroItems = if (isCinematic) {
@@ -352,7 +355,7 @@ private fun HomeShelves(
                 ?.let { it.offset < topInset } == true
         }
     }
-    ArtworkStatusBarIcons(overArtwork = heroUnderBar && !(isCinematic && hero.isEmpty()))
+    ArtworkStatusBarIcons(overArtwork = !glass && heroUnderBar && !(isCinematic && hero.isEmpty()))
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val stretchState = if (isCinematic) rememberHeroStretchState(listState) else null
@@ -410,7 +413,11 @@ private fun HomeShelves(
 
             if (!showCinematicHero && hero.isNotEmpty() && heroStyle != HeroStyle.OFF) {
                 item(key = "hero") {
-                    HomeHero(items = hero, onOpen = onOpenItem)
+                    if (glass) {
+                        GlassHero(items = hero, onOpen = onOpenItem)
+                    } else {
+                        HomeHero(items = hero, onOpen = onOpenItem)
+                    }
                 }
             }
 
@@ -430,7 +437,7 @@ private fun HomeShelves(
                 item(key = "skeleton") {
                     SkeletonPulseProvider {
                         Column {
-                            if (heroStyle == HeroStyle.CAROUSEL) {
+                            if (heroStyle == HeroStyle.CAROUSEL || (glass && heroStyle != HeroStyle.OFF)) {
                                 SkeletonBox(
                                     modifier = Modifier
                                         .padding(horizontal = 16.dp)

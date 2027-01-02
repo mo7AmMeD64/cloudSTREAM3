@@ -1,5 +1,10 @@
 package com.kodastream.app.ui.settings
 
+import com.kodastream.app.ui.components.rememberLiquidGlass
+import com.kodastream.app.ui.components.glassFill
+import com.kodastream.app.ui.components.glassGroup
+import com.kodastream.app.ui.components.glassSurface
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -90,7 +95,10 @@ internal fun SettingsPageScaffold(
                 .padding(start = 8.dp, end = 16.dp, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(
+                onClick = onBack,
+                modifier = if (rememberLiquidGlass()) Modifier.glassSurface(CircleShape) else Modifier,
+            ) {
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.back),
@@ -147,6 +155,7 @@ internal fun SettingsGroup(
             )
         }
         Column(
+            modifier = Modifier.glassGroup(),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             content = rows,
         )
@@ -156,7 +165,7 @@ internal fun SettingsGroup(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun settingsRowColors(): ListItemColors = ListItemDefaults.segmentedColors(
-    containerColor = MaterialTheme.colorScheme.surfaceBright,
+    containerColor = if (rememberLiquidGlass()) glassFill() else MaterialTheme.colorScheme.surfaceBright,
     selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
 )
 

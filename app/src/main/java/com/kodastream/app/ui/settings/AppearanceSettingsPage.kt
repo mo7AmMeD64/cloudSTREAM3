@@ -181,6 +181,7 @@ internal fun AppearanceSettingsPage(
                     count = count,
                     icon = Icons.Rounded.Style,
                     title = stringResource(R.string.settings_ui_style),
+                    supporting = stringResource(R.string.settings_ui_style_summary),
                     options = listOf(AppPrefs.UI_STYLE_MATERIAL, AppPrefs.UI_STYLE_GLASS),
                     selected = uiStyle,
                     label = { style ->

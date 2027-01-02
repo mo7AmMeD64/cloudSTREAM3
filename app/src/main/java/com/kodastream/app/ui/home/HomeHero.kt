@@ -205,7 +205,7 @@ private fun HomeMetaLine(item: SearchResponse) {
 }
 
 @Composable
-private fun typeLabel(type: TvType?): String? = when (type) {
+internal fun typeLabel(type: TvType?): String? = when (type) {
     TvType.Movie, TvType.AnimeMovie -> stringResource(R.string.type_movie)
     TvType.TvSeries, TvType.AsianDrama -> stringResource(R.string.type_series)
     TvType.Anime, TvType.OVA -> stringResource(R.string.type_anime)

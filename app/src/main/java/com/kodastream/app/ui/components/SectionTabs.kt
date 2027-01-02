@@ -1,5 +1,7 @@
 package com.kodastream.app.ui.components
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -52,11 +54,22 @@ fun SectionTabs(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "sectionTabs",
     )
-    val indicator = MaterialTheme.colorScheme.secondaryContainer
+    val glass = rememberLiquidGlass()
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val indicator = when {
+        !glass -> MaterialTheme.colorScheme.secondaryContainer
+        dark -> Color.White.copy(alpha = 0.14f)
+        else -> Color.White.copy(alpha = 0.9f)
+    }
+    val outer = RoundedCornerShape(if (glass) 32.dp else 22.dp)
+    val inner = if (glass) 28.dp else 18.dp
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (glass) Modifier.glassSurface(outer) else Modifier),
+        shape = outer,
+        color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
             modifier = Modifier
@@ -69,24 +82,24 @@ fun SectionTabs(
                         color = indicator,
                         topLeft = Offset(width * slot, 0f),
                         size = Size(width, size.height),
-                        cornerRadius = CornerRadius(18.dp.toPx()),
+                        cornerRadius = CornerRadius(inner.toPx()),
                     )
                 },
         ) {
             tabs.forEachIndexed { index, tab ->
                 val selected = index == selectedIndex
                 val color by animateColorAsState(
-                    targetValue = if (selected) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                    targetValue = when {
+                        !selected -> MaterialTheme.colorScheme.onSurfaceVariant
+                        glass -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.onSecondaryContainer
                     },
                     label = "sectionTabColor",
                 )
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(inner))
                         .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
                         .padding(horizontal = 2.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

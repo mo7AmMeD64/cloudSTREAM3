@@ -1,5 +1,12 @@
 package com.kodastream.app.ui
 
+import androidx.compose.foundation.background
+import com.kodastream.app.ui.components.GlassWallpaper
+import com.kodastream.app.ui.components.liquidGlass
+import com.kodastream.app.ui.components.rememberLiquidGlass
+import dev.liquiddroid.portable.RuneBackdrop
+import dev.liquiddroid.portable.rememberRuneBackdrop
+import dev.liquiddroid.portable.runeSource
 import android.app.Application
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -441,7 +448,10 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
     // The flow is nullable and emits null before anything is saved: only an
     // explicit "side" switches shells, so an unset pref lands on the bottom bar.
     val sideMode = showBar && navPosition == AppPrefs.NAV_SIDE
-    val nuvioBar = showBar && !sideMode && navBarStyle == AppPrefs.NAV_BAR_NUVIO
+    // Liquid Glass brings its own bar, in place of both bottom bar styles.
+    val glass = rememberLiquidGlass()
+    val backdrop = rememberRuneBackdrop()
+    val nuvioBar = showBar && !sideMode && !glass && navBarStyle == AppPrefs.NAV_BAR_NUVIO
     val navBarScrollState = rememberNuvioNavBarScrollState()
 
     // Either shell hands the screens the same contract: system-bar insets,
@@ -458,41 +468,52 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
     }
 
     Box(Modifier.fillMaxSize()) {
-        if (animatedBackground != false) {
-            AnimatedBackground()
-        }
-        // The bar mirrors with the locale: left in LTR, right in Arabic.
-        // `start` on both the content padding and the bar keeps them on the
-        // same side without direction-dependent branches.
+        // Everything the glass bars look through; the bars stay outside it.
         Box(
             Modifier
                 .fillMaxSize()
                 .then(
-                    if (nuvioBar) Modifier.nestedScroll(navBarScrollState.nestedScrollConnection)
-                    else Modifier
-                )
-                .then(
-                    if (sideMode) Modifier.padding(start = SideBarWidth + SideBarMargin)
+                    if (glass) Modifier.runeSource(backdrop).background(MaterialTheme.colorScheme.background)
                     else Modifier
                 )
         ) {
-            if (mangaActive) {
-                MangaNavGraph(
-                    navController = mangaNavController,
-                    themeViewModel = themeViewModel,
-                    contentPadding = contentPadding,
-                    onMangaSectionChanged = setMangaSection,
-                )
-            } else {
-                AppNavGraph(
-                    navController = watchNavController,
-                    themeViewModel = themeViewModel,
-                    contentPadding = contentPadding,
-                    sources = sources,
-                    expanded = expanded,
-                    onOpenSources = { sourceSheetOpen = true },
-                    onMangaSectionChanged = setMangaSection,
-                )
+            if (animatedBackground != false) {
+                AnimatedBackground()
+            }
+            if (glass) GlassWallpaper()
+            // The bar mirrors with the locale: left in LTR, right in Arabic.
+            // `start` on both the content padding and the bar keeps them on the
+            // same side without direction-dependent branches.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (nuvioBar) Modifier.nestedScroll(navBarScrollState.nestedScrollConnection)
+                        else Modifier
+                    )
+                    .then(
+                        if (sideMode) Modifier.padding(start = SideBarWidth + SideBarMargin)
+                        else Modifier
+                    )
+            ) {
+                if (mangaActive) {
+                    MangaNavGraph(
+                        navController = mangaNavController,
+                        themeViewModel = themeViewModel,
+                        contentPadding = contentPadding,
+                        onMangaSectionChanged = setMangaSection,
+                    )
+                } else {
+                    AppNavGraph(
+                        navController = watchNavController,
+                        themeViewModel = themeViewModel,
+                        contentPadding = contentPadding,
+                        sources = sources,
+                        expanded = expanded,
+                        onOpenSources = { sourceSheetOpen = true },
+                        onMangaSectionChanged = setMangaSection,
+                    )
+                }
             }
         }
 
@@ -504,6 +525,7 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
                 showModeSwitch = mangaSection,
                 inMangaMode = mangaActive,
                 onToggleMode = switchMode,
+                backdrop = backdrop,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .statusBarsPadding()
@@ -525,7 +547,7 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
                         .navigationBarsPadding()
                         // Nuvio sits 14dp above the inset (6dp + 8dp); Cloud's
                         // own pill keeps its 20dp.
-                        .padding(bottom = if (nuvioBar) 14.dp else 20.dp),
+                        .padding(bottom = if (glass) 16.dp else if (nuvioBar) 14.dp else 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // The mode belongs to the navigation shell; it sits with
@@ -545,7 +567,14 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
                             modifier = Modifier.padding(bottom = 12.dp),
                         )
                     }
-                    if (navBarStyle == AppPrefs.NAV_BAR_NUVIO) {
+                    if (glass) {
+                        LiquidNavBar(
+                            destinations = destinations,
+                            selectedRoute = route,
+                            onSelect = { navController.navigateTopLevel(it) },
+                            backdrop = backdrop,
+                        )
+                    } else if (navBarStyle == AppPrefs.NAV_BAR_NUVIO) {
                         NuvioNavBar(
                             destinations = destinations,
                             selectedRoute = route,
@@ -1000,6 +1029,7 @@ private fun FloatingSideBar(
     showModeSwitch: Boolean,
     inMangaMode: Boolean,
     onToggleMode: () -> Unit,
+    backdrop: RuneBackdrop,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -1008,23 +1038,10 @@ private fun FloatingSideBar(
     val shape = RoundedCornerShape(50)
 
     Surface(
-        modifier = if (isGlass) {
-            modifier
-                .shadow(elevation = 8.dp, shape = shape)
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
-                    shape = shape,
-                )
-        } else {
-            modifier
-        },
+        modifier = if (isGlass) modifier.liquidGlass(backdrop, shape) else modifier,
         shape = shape,
-        color = if (isGlass) {
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        },
+        color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = if (isGlass) 0.dp else 2.dp,
     ) {
         Column(

@@ -1,5 +1,6 @@
 package com.kodastream.app.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -203,6 +204,8 @@ fun PosterCard(
         label = "cardPress",
     )
     var truncated by remember(name) { mutableStateOf(false) }
+    val glass = rememberLiquidGlass()
+    val artShape = RoundedCornerShape(18.dp)
     val tooltipState = rememberTooltipState()
     val scope = rememberCoroutineScope()
     Surface(
@@ -239,9 +242,10 @@ fun PosterCard(
                     null
                 },
             ),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 1.dp,
+        shape = if (glass) artShape else MaterialTheme.shapes.medium,
+        color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = if (glass) 0.dp else 1.dp,
     ) {
         TooltipBox(
             positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
@@ -254,7 +258,7 @@ fun PosterCard(
             enableUserInput = false,
         ) {
             Column {
-                Box {
+                Box(if (glass) Modifier.clip(artShape).border(1.dp, glassRim(), artShape) else Modifier) {
                     RemoteImage(
                         url = posterUrl,
                         headers = posterHeaders,
@@ -301,8 +305,8 @@ fun PosterCard(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(6.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.8f))
+                                .clip(if (glass) CircleShape else RoundedCornerShape(4.dp))
+                                .background(MaterialTheme.colorScheme.scrim.copy(alpha = if (glass) 0.55f else 0.8f))
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
